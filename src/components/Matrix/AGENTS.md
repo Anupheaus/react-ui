@@ -32,8 +32,6 @@ interface MatrixCell<T = unknown> {
 | `error` | `ReactNode \| Error` | No | Error message displayed below the grid via `AssistiveLabel`. |
 | `className` | `string` | No | Class applied to the root container. |
 | `onChange` | `(xCategories: MatrixXYCategory<T>[], yCategories: MatrixXYCategory<T>[], cells: MatrixCell<T>[]) => PromiseMaybe<void>` | No | Called when a cell value changes. Receives the full updated `xCategories`, `yCategories`, and `cells` arrays. |
-| `onAddXCategoryAt` | `(index: number) => void` | No | Called when the user inserts a new X-axis category at a given index. |
-| `onAddYCategoryAt` | `(index: number) => void` | No | Called when the user inserts a new Y-axis category at a given index. |
 
 ### `MatrixCellRendererProps<T>`
 

@@ -68,8 +68,6 @@ interface Props<T> {
   CellRenderer?: ReactUIComponent<(props: MatrixCellRendererProps<T>) => JSX.Element>;
   error?: ReactNode | Error;
   onChange?(xCategories: MatrixXYCategory<T>[], yCategories: MatrixXYCategory<T>[], cells: MatrixCell<T>[]): PromiseMaybe<void>;
-  onAddXCategoryAt?(index: number): void;
-  onAddYCategoryAt?(index: number): void;
 }
 
 export const Matrix = createComponent('Matrix', function <T = unknown>({
@@ -83,8 +81,6 @@ export const Matrix = createComponent('Matrix', function <T = unknown>({
   CellRenderer = MatrixCellRenderer<T>,
   error,
   onChange,
-  onAddXCategoryAt,
-  onAddYCategoryAt,
 }: Props<T>) {
   const { css, useInlineStyle } = useStyles();
   const isSingleDimension = yCategories.length === 1 && yCategories[0]!.value === null;
@@ -101,27 +97,18 @@ export const Matrix = createComponent('Matrix', function <T = unknown>({
     onChange?.(xCategories, yCategories, cells.repsert(newCell));
   });
 
-  const onInsertXCategoryBefore = useBound((xCategory: MatrixXYCategory<T>) => onAddXCategoryAt?.(xCategories.indexOf(xCategory)));
-  const onInsertXCategoryAfter = useBound((xCategory: MatrixXYCategory<T>) => onAddXCategoryAt?.(xCategories.indexOf(xCategory) + 1));
-
-  const onInsertYCategoryBefore = useBound((yCategory: MatrixXYCategory<T>) => onAddYCategoryAt?.(yCategories.indexOf(yCategory)));
-  const onInsertYCategoryAfter = useBound((yCategory: MatrixXYCategory<T>) => onAddYCategoryAt?.(yCategories.indexOf(yCategory) + 1));
-
-  const renderedXCategories = useMemo(() => xCategories.map((xCategory, index) => (
+  const renderedXCategories = useMemo(() => xCategories.map(xCategory => (
     <MatrixXYCategoryRenderer
       key={xCategory.id}
       renderer={CategoryRenderer}
       value={xCategory}
       onChange={emptyFunc}
       location="x"
-      isLast={index === xCategories.length - 1}
-      onInsertBefore={onInsertXCategoryBefore}
-      onInsertAfter={onInsertXCategoryAfter}
     />
-  )), [xCategories, CategoryRenderer, onInsertXCategoryBefore, onInsertXCategoryAfter]);
+  )), [xCategories, CategoryRenderer]);
 
   const renderedCells = useMemo(() => {
-    return yCategories.map((yCategory, index) => {
+    return yCategories.map(yCategory => {
       const internalCells = xCategories.map(xCategory => {
         const cell = cells.find(item => item.xCategoryId === xCategory.id && item.yCategoryId === yCategory.id) ?? {
           id: `${xCategory.id}-${yCategory.id}`,
@@ -139,15 +126,12 @@ export const Matrix = createComponent('Matrix', function <T = unknown>({
             value={yCategory}
             onChange={emptyFunc}
             location="y"
-            isLast={index === yCategories.length - 1}
-            onInsertBefore={onInsertYCategoryBefore}
-            onInsertAfter={onInsertYCategoryAfter}
           />}
           {internalCells}
         </Fragment>
       );
     });
-  }, [xCategories, yCategories, cells, isSingleDimension, CategoryRenderer, CellRenderer, onChangeCell, onInsertYCategoryBefore, onInsertYCategoryAfter]);
+  }, [xCategories, yCategories, cells, isSingleDimension, CategoryRenderer, CellRenderer, onChangeCell]);
 
   const style = useInlineStyle(() => ({
     gridTemplateColumns: `${yCategoriesLabel != null ? '20px' : ''} repeat(${xCategories.length + (isSingleDimension ? 0 : 1)}, 1fr)`,
