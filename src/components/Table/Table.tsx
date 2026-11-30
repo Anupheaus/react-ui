@@ -22,6 +22,7 @@ import { UIState } from '../../providers';
 import { useColumns } from './useColumns';
 import { useTableSettings } from './useTableSettings';
 import { TableHoverContext } from './TableHoverContext';
+import { TableSelectionContext } from './TableSelection';
 import type { ListActions } from '../List';
 
 export interface TableActions extends ListActions {
@@ -65,6 +66,13 @@ interface Props<RecordType extends Record> extends Pick<UseColumnsProps<RecordTy
   persistenceKey?: string;
   /** Shown in the body when the table has no rows — what it is for and what to do next. */
   emptyMessage?: ReactNode;
+  /** The ids of the selected records; see `onSelectionChange`. */
+  selectedIds?: string[];
+  /**
+   * Makes the rows selectable: a checkbox column comes first, whose header box selects every record (asked of `onRequest`
+   * all at once) or clears them. Rows are selected through the list's own selection, as a selectable `List`'s items are.
+   */
+  onSelectionChange?(ids: string[]): void;
 }
 
 export const Table = createComponent('Table', function <RecordType extends Record>({
@@ -91,9 +99,12 @@ export const Table = createComponent('Table', function <RecordType extends Recor
   filterTooltip,
   persistenceKey,
   emptyMessage,
+  selectedIds,
+  onSelectionChange,
 }: Props<RecordType>) {
   const { css, join } = useStyles();
-  const { columns } = useColumns<RecordType>({ providedColumns, unitName, removeLabel, onEdit, onRemove, editIcon, canRemove });
+  const isSelectable = onSelectionChange != null;
+  const { columns } = useColumns<RecordType>({ providedColumns, unitName, removeLabel, onEdit, onRemove, editIcon, canRemove, isSelectable });
   const { settings, persistColumnWidth } = useTableSettings(persistenceKey);
   const tableElementRef = useRef<HTMLDivElement | null>(null);
   const [totalRecords, setTotalRecords] = useState<number>();
@@ -116,6 +127,20 @@ export const Table = createComponent('Table', function <RecordType extends Recor
   });
 
   const handleScrollLeft = useBound((value: number) => onScrollLeft(value));
+
+  const selectedCount = selectedIds?.length ?? 0;
+  const isAllSelected = totalRecords != null && totalRecords > 0 && selectedCount >= totalRecords;
+
+  // Only the drawn rows are loaded, so every record's id is asked of onRequest in one request.
+  const toggleAll = useBound(async () => {
+    if (onSelectionChange == null) return;
+    if (isAllSelected || totalRecords == null || totalRecords === 0) return onSelectionChange([]);
+    await onRequest({ requestId: Math.uniqueId(), pagination: { offset: 0, limit: totalRecords } }, ({ records }) => {
+      if (!hasUnmounted()) onSelectionChange(records.map(({ id }) => id));
+    });
+  });
+
+  const selection = useMemo(() => ({ isAllSelected, toggleAll }), [isAllSelected, toggleAll]);
 
   const handleError = useBound((e: Error) => batchUpdates(() => {
     setError(e);
@@ -159,6 +184,7 @@ export const Table = createComponent('Table', function <RecordType extends Recor
       onMouseLeave={handleMouseLeave}
     >
       <TableHoverContext.Provider value={isHovered}>
+        <TableSelectionContext.Provider value={selection}>
         <TableColumnWidthProvider initialWidths={initialColumnWidths}>
           <TableActionsColumnWidthProvider
             columnIndex={actionsColumnIndex}
@@ -181,6 +207,8 @@ export const Table = createComponent('Table', function <RecordType extends Recor
               onScrollLeft={handleScrollLeft}
               delayRendering={delayRenderingRows}
               isInitialLoading={totalRecords == null}
+              selectedIds={selectedIds}
+              onSelectionChange={onSelectionChange}
             />
             {emptyMessage != null && totalRecords === 0 && !recordsLoading && <ListEmptyMessage>{emptyMessage}</ListEmptyMessage>}
             <UIState isLoading={recordsLoading}>
@@ -203,6 +231,7 @@ export const Table = createComponent('Table', function <RecordType extends Recor
             </UIState>
           </TableActionsColumnWidthProvider>
         </TableColumnWidthProvider>
+        </TableSelectionContext.Provider>
       </TableHoverContext.Provider>
     </Tag>
   );

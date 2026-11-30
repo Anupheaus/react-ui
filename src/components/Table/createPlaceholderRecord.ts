@@ -1,6 +1,6 @@
 import type { AnyObject, DataFilterValueTypes, Record } from '@anupheaus/common';
 import type { TableColumn } from './TableModels';
-import { TABLE_ACTIONS_COLUMN_ID } from './tableConstants';
+import { TABLE_ACTIONS_COLUMN_ID, TABLE_SELECT_COLUMN_ID } from './tableConstants';
 
 function createSeededRandom(rowIndex: number, columnIndex: number): () => number {
   let seed = ((rowIndex + 1) * 997) + ((columnIndex + 1) * 7919);
@@ -43,7 +43,7 @@ export function createPlaceholderRecord<RecordType extends Record>(
 ): RecordType {
   const record: AnyObject = { id: `table-placeholder-${rowIndex}` };
   columns.forEach((column, columnIndex) => {
-    if (column.id === TABLE_ACTIONS_COLUMN_ID || column.field === '__actions') return;
+    if (column.id === TABLE_ACTIONS_COLUMN_ID || column.id === TABLE_SELECT_COLUMN_ID || column.field === '__actions') return;
     record[column.field] = placeholderValue(column.type, rowIndex, columnIndex);
   });
   return record as RecordType;

@@ -34,6 +34,7 @@ A data table component that supports **request-based (lazy) loading**, configura
 | `persistenceKey` | `string` | Optional. When provided, table settings (e.g. column widths) are persisted to `localStorage` under this key. Omit to disable persistence. |
 | `emptyMessage` | `ReactNode` | Optional. Shown centred in the body when there are no rows — what the table is for and what to do next. |
 | `filter` / `onFilter` / `activeFilterCount` / `filterTooltip` / `totalSuffix` | | Optional. The footer's Filter button and the words after the count — see [InternalListFooter](../InternalList/AGENTS.md#filtering). |
+| `selectedIds` / `onSelectionChange` | `string[]` / `(ids) => void` | Optional. `onSelectionChange` makes rows selectable: a checkbox column (`table-select`, see **TableSelection.tsx**) comes first. Each row's box is the list's own selection — **TableRows** turns on **InternalList** selection (`maxSelectableItems`, `selectedItemIds`), and **InternalListItem** provides `useInternalListItemSelection()` around an item drawn by its own `renderItem` (which the list does not wrap in its checkbox). The header's box selects every record — asked of `onRequest` in one request for `total` records, since only drawn rows are loaded — or clears them once all are selected. Controlled: pass back the ids as `selectedIds`. |
 | column `width` | | A column given no width is `DEFAULT_TABLE_COLUMN_WIDTH` (200) wide, never the few pixels its header measured while loading. |
 
 ### Persistence

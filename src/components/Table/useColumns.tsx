@@ -6,7 +6,18 @@ import { markDynamicFunction } from '../Component';
 import { TableRowActionColumn } from './TableRowActionColumn';
 import { createStyles } from '../../theme';
 import { resolveOpaqueTableBackground, resolveTableTheme } from './resolveTableTheme';
-import { TABLE_ACTIONS_COLUMN_ID } from './tableConstants';
+import { TABLE_ACTIONS_COLUMN_ID, TABLE_SELECT_COLUMN_ID, TABLE_SELECT_COLUMN_WIDTH } from './tableConstants';
+import { TableRowSelectCheckbox, TableSelectAllCheckbox } from './TableSelection';
+
+/** The checkbox column of a selectable table; the header's box and each row's read their state from context. */
+const selectColumn: TableColumn = {
+  id: TABLE_SELECT_COLUMN_ID,
+  field: '__select',
+  label: <TableSelectAllCheckbox />,
+  alignment: 'center',
+  width: TABLE_SELECT_COLUMN_WIDTH,
+  renderValue: () => <TableRowSelectCheckbox />,
+};
 
 const mergeClassNames = (...classNames: (string | undefined)[]) => classNames.filter(Boolean).join(' ');
 
@@ -57,6 +68,8 @@ function addActionColumn<RecordType extends Record>({ css, unitName, removeLabel
 
 interface Props<RecordType extends Record> extends Omit<AddActionColumnProps<RecordType>, 'css'> {
   providedColumns: TableColumn<RecordType>[];
+  /** Puts a checkbox column first. */
+  isSelectable?: boolean;
 }
 
 function withTableActionsColumnStyles<RecordType extends Record>(
@@ -76,11 +89,12 @@ export function useColumns<RecordType extends Record>({
   onRemove,
   editIcon,
   canRemove,
+  isSelectable = false,
 }: Props<RecordType>) {
   const { css } = useStyles();
 
   const columns = useMemo(() => {
-    const visibleColumns = providedColumns.filter(({ isVisible }) => isVisible !== false);
+    const visibleColumns = (isSelectable ? [selectColumn as TableColumn<RecordType>] : []).concat(providedColumns.filter(({ isVisible }) => isVisible !== false));
     const enhancedColumns = withTableActionsColumnStyles(visibleColumns, css.tableActionsCell);
     const hasActionsColumn = visibleColumns.some(column => column.id === TABLE_ACTIONS_COLUMN_ID);
     const finalColumns = hasActionsColumn
@@ -91,7 +105,7 @@ export function useColumns<RecordType extends Record>({
     finalColumns.forEach(({ renderValue }) => { if (renderValue != null) markDynamicFunction(renderValue); });
     return finalColumns;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only css.tableActionsCell is read from css, and the css object itself may be a new reference each render
-  }, [providedColumns, css.tableActionsCell, removeLabel, unitName, onEdit, onRemove, editIcon, canRemove]);
+  }, [providedColumns, css.tableActionsCell, removeLabel, unitName, onEdit, onRemove, editIcon, canRemove, isSelectable]);
 
   return {
     columns,

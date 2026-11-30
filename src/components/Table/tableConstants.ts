@@ -1,5 +1,9 @@
 export const TABLE_ACTIONS_COLUMN_ID = 'table-actions';
 
+/** The checkbox column a selectable table puts first. */
+export const TABLE_SELECT_COLUMN_ID = 'table-select';
+export const TABLE_SELECT_COLUMN_WIDTH = 44;
+
 /**
  * The width of a column given none: enough for a name or a title. Without it the column took whatever width its header
  * cell measured while the table was loading, which could be a few pixels ("N."), squashing every value in it.

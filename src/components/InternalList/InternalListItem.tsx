@@ -14,7 +14,7 @@ import { Button } from '../Button';
 import { Icon } from '../Icon';
 import type { ComponentProps, ComponentType } from 'react';
 import type { InternalList } from './InternalList';
-import { useInternalListContext } from './InternalListContext';
+import { InternalListItemSelectionProvider, useInternalListContext } from './InternalListContext';
 import { Skeleton } from '../Skeleton';
 import { Checkbox } from '../Checkbox';
 import { Expander } from '../Expander';
@@ -230,6 +230,9 @@ export const InternalListItem = createComponent('InternalListItem', function <T 
     setExpanded(prev => !prev);
   });
 
+  const isSelected = item.isSelected === true;
+  const selection = useMemo(() => ({ isSelectable, isSelected, toggle: handleSelect }), [isSelectable, isSelected, handleSelect]);
+
   const iconName = is.plainObject<ReactListItem>(item) ? item.iconName : undefined;
 
   if (!doNotWrap) {
@@ -308,6 +311,9 @@ export const InternalListItem = createComponent('InternalListItem', function <T 
       );
     }
   }
+
+  // An item drawing itself gets no checkbox from the list, so its renderer can draw one from this selection.
+  if (doNotWrap) content = <InternalListItemSelectionProvider value={selection}>{content}</InternalListItemSelectionProvider>;
 
   return (
     <UIState isLoading={isLoading} isReadOnly={isReadOnly}>

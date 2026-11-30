@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { act, createEvent, fireEvent, render, waitFor } from '@testing-library/react';
 import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { DefaultTheme, ThemeProvider } from '../../theme';
@@ -510,3 +511,40 @@ describe('Table interactions', () => {
   });
 });
 
+
+describe('Table selection', () => {
+  const threeRecords: TestRecord[] = [...records, { id: 'record-3', name: 'Gamma' }];
+  const checkboxes = (container: HTMLElement) => Array.from(container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
+
+  function SelectableTable({ onChange }: { onChange(ids: string[]): void; }) {
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const change = (ids: string[]) => { setSelectedIds(ids); onChange(ids); };
+    return <Table columns={columns} onRequest={createTableRequest(threeRecords)} selectedIds={selectedIds} onSelectionChange={change} />;
+  }
+
+  it('has no checkboxes unless the table is selectable', async () => {
+    const { container } = renderTable(<Table columns={columns} onRequest={createTableRequest(records)} />);
+    await waitFor(() => expect(container.querySelectorAll('table-row')).toHaveLength(2));
+    expect(checkboxes(container)).toHaveLength(0);
+  });
+
+  it('selects rows by their checkboxes through the list\'s selection, and every record from the header', async () => {
+    const changes: string[][] = [];
+    const { container } = renderTable(<SelectableTable onChange={ids => changes.push(ids)} />);
+    await waitFor(() => expect(checkboxes(container)).toHaveLength(4));
+
+    // The header's box comes first, then one per row.
+    fireEvent.click(checkboxes(container)[1]);
+    await waitFor(() => expect(changes.at(-1)).toEqual(['record-1']));
+    fireEvent.click(checkboxes(container)[3]);
+    await waitFor(() => expect(changes.at(-1)).toEqual(['record-1', 'record-3']));
+    expect(checkboxes(container).map(box => box.checked)).toEqual([false, true, false, true]);
+
+    fireEvent.click(checkboxes(container)[0]);
+    await waitFor(() => expect(changes.at(-1)).toEqual(['record-1', 'record-2', 'record-3']));
+    await waitFor(() => expect(checkboxes(container).every(box => box.checked)).toBe(true));
+
+    fireEvent.click(checkboxes(container)[0]);
+    await waitFor(() => expect(changes.at(-1)).toEqual([]));
+  });
+});

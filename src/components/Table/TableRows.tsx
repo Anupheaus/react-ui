@@ -56,7 +56,15 @@ export interface TableRowsProps<RecordType extends Record> {
   onRequest: TableOnRequest<RecordType>;
   onScrollLeft(value: number): void;
   onError?(error: Error): void;
+  /** Selection is the list's own: turned on with `onSelectionChange`. */
+  selectedIds?: string[];
+  onSelectionChange?(ids: string[]): void;
 }
+
+/** A table selects any number of rows. */
+const UNLIMITED_SELECTION = Number.MAX_SAFE_INTEGER;
+/** One array for "nothing selected", so the list is not handed a new selection every render. */
+const NO_SELECTION: string[] = [];
 
 export const TableRows = createComponent('TableRows', function <RecordType extends Record>({
   columns,
@@ -67,6 +75,8 @@ export const TableRows = createComponent('TableRows', function <RecordType exten
   onRequest,
   onScrollLeft,
   onError,
+  selectedIds,
+  onSelectionChange,
 }: TableRowsProps<RecordType>) {
   const { css } = useStyles();
   const lastScrollLeftRef = useRef(0);
@@ -107,6 +117,9 @@ export const TableRows = createComponent('TableRows', function <RecordType exten
           minWidth={0}
           minHeight={0}
           onError={onError}
+          maxSelectableItems={onSelectionChange != null ? UNLIMITED_SELECTION : undefined}
+          selectedItemIds={onSelectionChange != null ? (selectedIds ?? NO_SELECTION) : undefined}
+          onSelectedItemsChange={onSelectionChange}
         />
       </UIState>
     </TableColumnsContext.Provider>
