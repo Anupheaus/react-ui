@@ -2,11 +2,30 @@ import { useMemo } from 'react';
 import { is } from '@anupheaus/common';
 import type { ListItemClickEvent, ReactListItem } from '../../models';
 import { createComponent } from '../Component';
+import { createStyles } from '../../theme';
 import type { FieldProps } from '../Field';
 import { Field } from '../Field';
 import { ToggleButton } from './ToggleButton';
 import { useBound } from '../../hooks';
 import { useValidation } from '../../providers';
+
+/** Space between the recessed track's edge and the buttons inside it. */
+const TRACK_PADDING = 3;
+/** Recessed tint of the track the buttons sit in, so the selected (raised, white) button stands out of it. */
+const TRACK_BACKGROUND = 'rgba(0 0 0 / 6%)';
+
+const useStyles = createStyles(({ shadows }) => ({
+  track: {
+    backgroundColor: TRACK_BACKGROUND,
+    boxShadow: shadows.veryLight(true),
+  },
+  trackContent: {
+    padding: TRACK_PADDING,
+    gap: TRACK_PADDING,
+    // The raised selected button's shadow and hover lift would be clipped by the field's overflow.
+    overflow: 'visible',
+  },
+}));
 
 interface SingleSelectProps {
   // Omitted or undefined value puts the group into single-select mode.
@@ -32,6 +51,7 @@ export const ToggleButtonGroup = createComponent('ToggleButtonGroup', ({
   onChange,
   ...props
 }: Props) => {
+  const { css } = useStyles();
   const { validate } = useValidation();
 
   const isMultiSelect = is.array(value);
@@ -66,7 +86,16 @@ export const ToggleButtonGroup = createComponent('ToggleButtonGroup', ({
   }), [items, value, clicked]);
 
   return (
-    <Field {...props} tagName="toggle-button-group" disableRipple isOptional={isOptional} error={error} requiredMessage={requiredMessage}>
+    <Field
+      {...props}
+      tagName="toggle-button-group"
+      containerClassName={css.track}
+      contentClassName={css.trackContent}
+      disableRipple
+      isOptional={isOptional}
+      error={error}
+      requiredMessage={requiredMessage}
+    >
       {renderedItems}
     </Field>
   );

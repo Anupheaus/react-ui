@@ -2,6 +2,20 @@
 
 A group of toggle buttons supporting **single-select** (mutually exclusive — exactly one active) or **multi-select** (any number active) modes. Renders each item as a `Button` and highlights the selected one(s). Supports validation (required selection) via the standard `Field` container.
 
+## Appearance
+
+The group draws as boxes inside a box: the field container is a recessed **track** (light tint, faint inset shadow, 3px padding) and each item is a button inside it (`ToggleButton`).
+
+| State | Look |
+|-------|------|
+| Unselected | Flat and transparent, text slightly faded |
+| Unselected + hover | Flat grey wash, full-strength text — never raised, so it can't be mistaken for selected |
+| Selected | Raised: white face, soft drop shadow, medium weight text |
+| Selected + hover | Stays raised and gains a thin outline — never tinted grey |
+| Keyboard focus | 2px outline ring, separate from both hover looks |
+
+`ToggleButton` renders a `Button` with `variant="hover"` and overrides its state styles (with repeated-`&` selectors for specificity) so the Button's own hover/focus darkening doesn't apply. The selected state is the `is-selected` class.
+
 ## Single vs multi-select
 
 The mode is **inferred from the type of `value`** — there is no `multiple` prop:
