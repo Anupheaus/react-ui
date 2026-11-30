@@ -13,6 +13,7 @@ export interface UpsertTabProps {
   children: ReactNode;
   noPadding?: boolean;
   disableScroller?: boolean;
+  lazy?: boolean;
   contentProps?: FlexProps;
 }
 

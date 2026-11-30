@@ -16,6 +16,11 @@ export interface TabProps extends Pick<FlexProps, 'isVertical' | 'alignCentrally
   testId?: string;
   noPadding?: boolean;
   disableScroller?: boolean;
+  /**
+   * Renders the content only once the tab has first been shown, and keeps it after. For content that is costly to render
+   * (a table) and has nothing a hidden tab must contribute, such as fields its window validates before saving.
+   */
+  lazy?: boolean;
 }
 
 export interface TabButtonProps {
@@ -39,6 +44,7 @@ export const TabComponent = createComponent('Tab', ({
   testId,
   noPadding,
   disableScroller,
+  lazy,
   ...contentProps
 }: Props) => {
   const id = useId();
@@ -57,10 +63,11 @@ export const TabComponent = createComponent('Tab', ({
       children,
       noPadding,
       disableScroller,
+      lazy,
       contentProps,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- contentProps is a fresh rest object every render (listing it would re-upsert every render); children changes on most renders anyway
-  }, [children, label, icon, className, disableScroller]);
+  }, [children, label, icon, className, disableScroller, lazy]);
 
   useEffect(() => () => {
     removeTab(id);

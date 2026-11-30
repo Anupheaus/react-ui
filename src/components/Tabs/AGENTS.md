@@ -43,6 +43,7 @@ function MyComponent() {
 | `testId` | `string` | No | Test ID forwarded to the tab button |
 | `noPadding` | `boolean` | No | Remove default content padding |
 | `disableScroller` | `boolean` | No | Omit the default `Scroller` that `TabContent` wraps around this tab's children (default: `false`) |
+| `lazy` | `boolean` | No | Render the children only once the tab is first shown, and keep them after (default: `false`, every tab renders while hidden). For costly content such as a table; not for fields a hidden tab must contribute, such as ones its window validates before saving |
 | `isVertical` | `boolean` | No | Stack content vertically (passed to the inner `Flex`) |
 | `alignCentrally` | `boolean` | No | Centre-align content |
 | `align` | `FlexProps['align']` | No | Horizontal alignment of content |

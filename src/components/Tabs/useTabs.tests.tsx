@@ -173,6 +173,46 @@ describe('useTabs', () => {
       });
     });
   });
+  // A tab of costly content (a table) can wait until it is first shown, so a window opening on another tab is not held up
+  // rendering what nobody is looking at.
+  describe('lazy tab', () => {
+    function LazyTabs() {
+      const { Tabs, Tab, selectTab } = useTabs();
+      return (
+        <div>
+          <Tabs>
+            <Tab label="A">Content A</Tab>
+            <Tab label="B" lazy>Content B</Tab>
+            <Tab label="C">Content C</Tab>
+          </Tabs>
+          <button onClick={() => selectTab(1)}>Go to B</button>
+          <button onClick={() => selectTab(0)}>Go to A</button>
+        </div>
+      );
+    }
+
+    it('does not render its content until it is first shown', async () => {
+      const { container, queryByText } = render(<LazyTabs />);
+      await waitFor(() => expect(container.querySelectorAll('tabs-content tab').length).toBe(3));
+
+      expect(queryByText('Content B')).toBeNull();
+      // A tab that is not lazy still renders while hidden.
+      expect(queryByText('Content C')).not.toBeNull();
+    });
+
+    it('renders its content once shown, and keeps it after another tab is shown', async () => {
+      const { container, getByText, queryByText } = render(<LazyTabs />);
+      await waitFor(() => expect(container.querySelectorAll('tabs-content tab').length).toBe(3));
+
+      act(() => { fireEvent.click(getByText('Go to B')); });
+      await waitFor(() => expect(queryByText('Content B')).not.toBeNull());
+
+      act(() => { fireEvent.click(getByText('Go to A')); });
+      await waitFor(() => expect(container.querySelectorAll('tabs-content tab')[0].className).toContain('is-visible'));
+      expect(queryByText('Content B')).not.toBeNull();
+    });
+  });
+
   // Moving focus inside a tab (opening a drop-down, tabbing) made the browser scroll the clipped tab area sideways by the 50px the
   // neighbouring tab sits beside it, shifting the tab and showing the neighbour at its edge (sc-1935).
   describe('focus inside a tab', () => {

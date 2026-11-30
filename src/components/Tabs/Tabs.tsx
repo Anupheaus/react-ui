@@ -148,7 +148,7 @@ export const TabsComponent = createComponent('Tabs', ({
     <TabButton key={id} tabIndex={index} state={state} label={label} icon={icon} testId={testId} orientation={orientation} variant={variant} />
   )), [tabs, orientation, variant, state]);
 
-  const renderedTabs = useMemo(() => tabs.map(({ id, className: tabContentClassName, children: tabContent, noPadding, disableScroller, contentProps }, index) => (
+  const renderedTabs = useMemo(() => tabs.map(({ id, className: tabContentClassName, children: tabContent, noPadding, disableScroller, lazy, contentProps }, index) => (
     <TabContent
       key={id}
       className={tabContentClassName}
@@ -156,6 +156,7 @@ export const TabsComponent = createComponent('Tabs', ({
       state={state}
       noPadding={noPadding}
       disableScroller={disableScroller}
+      lazy={lazy}
       contentProps={contentProps}
       orientation={orientation}
     >{tabContent}</TabContent>

@@ -72,6 +72,8 @@ interface Props {
   children: ReactNode;
   noPadding?: boolean;
   disableScroller?: boolean;
+  /** Renders the children only once the tab has first been shown (see `Tab`'s `lazy`). */
+  lazy?: boolean;
   contentProps?: FlexProps;
   orientation: 'horizontal' | 'vertical';
 }
@@ -83,12 +85,14 @@ export const TabContent = createComponent('Tab', ({
   children,
   noPadding = false,
   disableScroller = false,
+  lazy = false,
   contentProps,
   orientation,
 }: Props) => {
   const { onChange, get } = useDistributedState(state);
   const { css, join } = useStyles();
   const [isFocused, setIsFocused] = useState(get() === tabIndex);
+  const [hasBeenShown, setHasBeenShown] = useState(isFocused);
   const [direction, setDirection] = useState(orientation === 'vertical' ? 'down' : 'right');
   const batchUpdate = useBatchUpdates();
 
@@ -99,6 +103,7 @@ export const TabContent = createComponent('Tab', ({
       setDirection(newIndex > tabIndex ? 'left' : 'right');
     }
     setIsFocused(newIndex === tabIndex);
+    if (newIndex === tabIndex) setHasBeenShown(true);
   }));
 
   // Default the content wrapper to min-width:0 so a child that manages its own horizontal overflow
@@ -108,7 +113,7 @@ export const TabContent = createComponent('Tab', ({
   const { minWidth: contentMinWidth, ...restContentProps } = contentProps ?? {};
   const content = (
     <Flex tagName="tab-content-inner" isVertical minWidth={contentMinWidth ?? 0} className={join(css.tabContent, noPadding && 'no-padding', className)} {...restContentProps}>
-      {children}
+      {!lazy || isFocused || hasBeenShown ? children : null}
     </Flex>
   );
 
