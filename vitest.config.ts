@@ -12,10 +12,12 @@ export default defineConfig({
       provider: 'v8',
       all: true,
       reporter: ['lcov', 'text', 'json-summary'],
-      include: ['src/**'],
+      include: ['src/**/*.{ts,tsx}'],
       exclude: [
         'src/**/*.stories.*',
         'src/**/*.tests.*',
+        'src/**/*StoryData.*',
+        'src/tests/**',
         'src/**/index.ts',
         'src/**/index.tsx',
         'src/Storybook/**',

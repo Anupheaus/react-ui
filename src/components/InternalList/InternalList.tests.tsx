@@ -1,6 +1,9 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactListItem } from '../../models';
+import { InternalList } from './InternalList';
+import type { ComponentProps } from 'react';
+import type { InternalListActions, InternalListProps } from './InternalList';
 import { DefaultTheme, ThemeProvider } from '../../theme';
 import { Dialogs } from '../Dialog/Dialogs';
 import { List } from '../List';
@@ -100,5 +103,115 @@ describe('InternalList when its measured row height keeps changing', () => {
     }
 
     expect(followed.size).toBeGreaterThan(1);
+  });
+});
+
+// ─── Requests, scrolling and list-level options ───────────────────────────────
+
+const REQUEST_TOTAL = 1000;
+
+type ListRequestHandler = NonNullable<InternalListProps['onRequest']>;
+
+function createRequestHandler(total: number) {
+  return vi.fn<ListRequestHandler>(async ({ requestId, pagination }, response) => {
+    const offset = pagination.offset ?? 0;
+    const items = Array.from({ length: Math.min(pagination.limit, total - offset) }, (_, index) => ({ id: `row-${offset + index}`, text: `Row ${offset + index}` }));
+    response({ requestId, items, total });
+  });
+}
+
+const getScrollerContainer = (container: HTMLElement): HTMLElement => container.querySelector('scroller-container') as HTMLElement;
+
+function scrollContainerTo(element: HTMLElement, { top = element.scrollTop, left = element.scrollLeft }: { top?: number; left?: number; }): void {
+  element.scrollTop = top;
+  element.scrollLeft = left;
+  fireEvent.scroll(element);
+}
+
+type InternalListComponentProps = Partial<ComponentProps<typeof InternalList>>;
+
+const renderInternalList = (props: InternalListComponentProps = {}) => render(
+  <ThemeProvider theme={DefaultTheme}>
+    <InternalList tagName="test-list" fullHeight {...props} />
+  </ThemeProvider>,
+);
+
+describe('InternalList requests and scrolling', () => {
+  it('requests the window of rows around the scroll position once the row height is known', async () => {
+    rowHeight = 40;
+    const onRequest = createRequestHandler(REQUEST_TOTAL);
+    const { container } = renderInternalList({ onRequest });
+    await screen.findByText('Row 0');
+
+    scrollContainerTo(getScrollerContainer(container), { top: 2000 });
+
+    // 400px list / 40px rows = 10 visible rows + 2 buffer; the window starts that many rows above the scrolled-to row.
+    await waitFor(() => expect(onRequest).toHaveBeenCalledWith(expect.objectContaining({ pagination: expect.objectContaining({ offset: 37, limit: 24 }) }), expect.any(Function)));
+  });
+
+  it('clamps the requested window to the end of the data', async () => {
+    rowHeight = 40;
+    const onRequest = createRequestHandler(REQUEST_TOTAL);
+    const { container } = renderInternalList({ onRequest });
+    await screen.findByText('Row 0');
+
+    scrollContainerTo(getScrollerContainer(container), { top: REQUEST_TOTAL * 40 });
+
+    await waitFor(() => expect(onRequest).toHaveBeenCalledWith(expect.objectContaining({ pagination: { offset: 987, limit: 13 } }), expect.any(Function)));
+  });
+
+  it('reports vertical and horizontal scroll positions', async () => {
+    const onScroll = vi.fn();
+    const onScrollTopChange = vi.fn();
+    const onScrollHorizontal = vi.fn();
+    const { container } = renderInternalList({ items: buildItems(5), onScroll, onScrollTopChange, onScrollHorizontal });
+    await screen.findByText('Row 0');
+
+    scrollContainerTo(getScrollerContainer(container), { left: 25 });
+
+    expect(onScrollHorizontal).toHaveBeenCalledWith(expect.objectContaining({ left: 25 }));
+    expect(onScroll).toHaveBeenCalledWith(expect.objectContaining({ left: 25, top: 0 }));
+
+    scrollContainerTo(getScrollerContainer(container), { top: 15 });
+    expect(onScrollTopChange).toHaveBeenLastCalledWith(15);
+    expect(onScrollHorizontal).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onError when the request fails', async () => {
+    const onError = vi.fn();
+    const onRequest = vi.fn<ListRequestHandler>(async () => { throw new Error('Request failed'); });
+    renderInternalList({ onRequest, onError });
+
+    await waitFor(() => expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: 'Request failed' })));
+  });
+
+  it('holds back rendering the items briefly when delayRenderingItems is set', async () => {
+    renderInternalList({ items: buildItems(3), delayRenderingItems: true });
+    expect(screen.queryByText('Row 0')).toBeNull();
+
+    expect(await screen.findByText('Row 0')).toBeInTheDocument();
+  });
+
+  it('renders the sticky header content above the rows', async () => {
+    renderInternalList({ items: buildItems(2), stickyHeader: <span>Sticky things</span> });
+    expect(await screen.findByText('Sticky things')).toBeInTheDocument();
+    expect(await screen.findByText('Row 0')).toBeInTheDocument();
+  });
+
+  it('exposes scrollTo and refresh through actions', async () => {
+    rowHeight = 40;
+    const onRequest = createRequestHandler(REQUEST_TOTAL);
+    let listActions: InternalListActions | undefined;
+    const { container } = renderInternalList({ onRequest, actions: receivedActions => { listActions = receivedActions; } });
+    await screen.findByText('Row 0');
+    const callCountBeforeRefresh = onRequest.mock.calls.length;
+
+    act(() => listActions!.refresh());
+    await waitFor(() => expect(onRequest.mock.calls.length).toBeGreaterThan(callCountBeforeRefresh));
+
+    const scrollerContainer = getScrollerContainer(container);
+    scrollerContainer.scrollTo = vi.fn();
+    act(() => listActions!.scrollTo(120));
+    expect(scrollerContainer.scrollTo).toHaveBeenCalled();
   });
 });

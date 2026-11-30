@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { ReactListItem } from '../../models';
 import { DefaultTheme, ThemeProvider } from '../../theme';
 import type { ListOnRequest } from './List';
@@ -69,5 +69,46 @@ describe('List footer count', () => {
     renderInTheme(<List items={createItems(LONG_LIST_LENGTH)} unitName="change" hideRecordCount />);
     await screen.findByText('Change 1');
     expect(screen.queryByText(/changes$/)).toBeNull();
+  });
+});
+
+// A list with a value is selectable: a string value selects one item (onChange gets an id), an array value selects up to
+// maxSelectableItems (onChange gets the ids). A list paging from the server reports a failed request to onError.
+
+/** The list row that holds the given text. */
+function getRow(text: string): HTMLElement {
+  return screen.getByText(text).closest('list-item') as HTMLElement;
+}
+
+describe('List selection', () => {
+  it('selects one item at a time when its value is a single id', async () => {
+    const onChange = vi.fn<(newValue: string) => void>();
+    renderInTheme(<List items={createItems(3)} value="change-1" onChange={onChange} />);
+    await screen.findByText('Change 2');
+
+    fireEvent.click(getRow('Change 2'));
+
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith('change-2'));
+  });
+
+  it('selects several items when its value is a list of ids', async () => {
+    const onChange = vi.fn<(newValue: string[]) => void>();
+    renderInTheme(<List items={createItems(3)} value={['change-1']} maxSelectableItems={3} onChange={onChange} />);
+    await screen.findByText('Change 2');
+
+    fireEvent.click(getRow('Change 2'));
+
+    await waitFor(() => expect(onChange).toHaveBeenLastCalledWith(['change-1', 'change-2']));
+  });
+});
+
+describe('List request errors', () => {
+  it('reports a failed server request to onError', async () => {
+    const onError = vi.fn<(error: Error) => void>();
+    const onRequest: ListOnRequest = async () => { throw new Error('The server is unavailable'); };
+    renderInTheme(<List onRequest={onRequest} unitName="change" onError={onError} />);
+
+    await waitFor(() => expect(onError).toHaveBeenCalled());
+    expect(onError.mock.calls[0][0].message).toBe('The server is unavailable');
   });
 });

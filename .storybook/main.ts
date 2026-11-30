@@ -13,7 +13,7 @@ const config: StorybookConfig = {
       options: {
         istanbul: {
           include: ['src/**'],
-          exclude: ['src/**/*.stories.*', 'src/Storybook/**', 'src/**/*.test.*'],
+          exclude: ['src/**/*.stories.*', 'src/**/*StoryData.*', 'src/Storybook/**', 'src/**/*.tests.*'],
         },
       },
     }] : []),
