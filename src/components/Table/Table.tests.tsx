@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { act, render, waitFor } from '@testing-library/react';
-import { describe, it, expect, beforeAll } from 'vitest';
+import { act, createEvent, fireEvent, render, waitFor } from '@testing-library/react';
+import { describe, it, expect, beforeAll, afterEach, vi } from 'vitest';
 import { DefaultTheme, ThemeProvider } from '../../theme';
 import type { TableColumn, TableOnRequest } from './TableModels';
 import { Table } from './Table';
@@ -337,3 +337,176 @@ describe('TableRows', () => {
     expect(reportedWidths.at(-1)).toBe(0);
   });
 });
+
+// ─── Row actions, resizing, persistence and empty / error states ─────────────
+
+const PERSISTENCE_KEY = 'table-tests-widths';
+
+interface PricedRecord {
+  id: string;
+  name: string;
+  price: number;
+}
+
+const pricedRecords: PricedRecord[] = [
+  { id: 'priced-1', name: 'Widget', price: 12.5 },
+];
+
+function createPricedRequest(sourceRecords: PricedRecord[]): TableOnRequest<PricedRecord> {
+  return async ({ requestId }, response) => {
+    response({ requestId, records: sourceRecords, total: sourceRecords.length });
+  };
+}
+
+const resizableColumns: TableColumn<TestRecord>[] = [
+  { id: 'name', field: 'name', label: 'Name', type: 'string', width: 150, isResizable: true },
+];
+
+/** jsdom's MouseEvent has no pageX, so define it to mimic a browser at scroll position 0. */
+function fireMouseWithPageX(target: Element | Document, type: 'mouseDown' | 'mouseMove' | 'mouseUp', pageX: number): void {
+  const event = createEvent[type](target, { button: 0 });
+  Object.defineProperties(event, { pageX: { value: pageX }, pageY: { value: 0 } });
+  fireEvent(target, event);
+}
+
+function getResizeHandle(container: HTMLElement): Element {
+  const handle = container.querySelector('table-header-cell-resize-handle');
+  if (handle == null) throw new Error('Expected a resize handle on the resizable column');
+  return handle;
+}
+
+describe('Table interactions', () => {
+  afterEach(() => {
+    window.localStorage.removeItem(PERSISTENCE_KEY);
+  });
+
+  it('calls onEdit with the record and row index when the edit action is clicked', async () => {
+    const onEdit = vi.fn();
+    const { container } = renderTable(
+      <Table columns={columns} onRequest={createTableRequest(records)} onEdit={onEdit} />,
+    );
+    await waitFor(() => expect(container.querySelectorAll('[data-icon-type="table-edit"]')).toHaveLength(2));
+
+    const betaRow = Array.from(container.querySelectorAll('table-row')).find(row => row.textContent?.includes('Beta'))!;
+    fireEvent.click(betaRow.querySelector('[data-icon-type="table-edit"]')!.closest('button')!);
+
+    await waitFor(() => expect(onEdit).toHaveBeenCalledWith(records[1], 1));
+  });
+
+  it('uses a custom edit icon when provided', async () => {
+    const { container } = renderTable(
+      <Table columns={columns} onRequest={createTableRequest(records)} onEdit={() => void 0} editIcon="view" />,
+    );
+    await waitFor(() => expect(container.querySelectorAll('[data-icon-type="view"]')).toHaveLength(2));
+    expect(container.querySelector('[data-icon-type="table-edit"]')).toBeNull();
+  });
+
+  it('only renders a resize handle for resizable columns and shows it while the table is hovered', () => {
+    const { container } = renderTable(
+      <Table columns={resizableColumns} onRequest={createTableRequest(records)} />,
+    );
+    const handle = getResizeHandle(container);
+    expect(handle.className).not.toContain('is-visible');
+
+    fireEvent.mouseEnter(container.querySelector('react-table')!);
+    expect(getResizeHandle(container).className).toContain('is-visible');
+
+    fireEvent.mouseLeave(container.querySelector('react-table')!);
+    expect(getResizeHandle(container).className).not.toContain('is-visible');
+  });
+
+  it('does not render a resize handle for non-resizable columns', () => {
+    const { container } = renderTable(
+      <Table columns={columns} onRequest={createTableRequest(records)} />,
+    );
+    expect(container.querySelector('table-header-cell-resize-handle')).toBeNull();
+  });
+
+  it('resizes a column by dragging its handle and persists the new width', async () => {
+    const { container } = renderTable(
+      <Table columns={resizableColumns} onRequest={createTableRequest(records)} persistenceKey={PERSISTENCE_KEY} />,
+    );
+    const headerCell = container.querySelector('table-header-cell') as HTMLElement;
+    await waitFor(() => expect(headerCell.style.width).toBe('150px'));
+
+    const handle = getResizeHandle(container);
+    // jsdom has no layout, so report the header cell's rendered width to the drag hook.
+    const originalGetComputedStyle = window.getComputedStyle.bind(window);
+    const getComputedStyleSpy = vi.spyOn(window, 'getComputedStyle').mockImplementation((element, pseudoElement) => {
+      if (element === handle || element === headerCell) return { top: '0px', left: '0px', width: '150px', height: '30px' } as CSSStyleDeclaration;
+      return originalGetComputedStyle(element, pseudoElement);
+    });
+    fireMouseWithPageX(handle, 'mouseDown', 100);
+    getComputedStyleSpy.mockRestore();
+    fireMouseWithPageX(document, 'mouseMove', 120);
+    fireMouseWithPageX(document, 'mouseMove', 140);
+    fireMouseWithPageX(document, 'mouseUp', 160);
+
+    await waitFor(() => expect(headerCell.style.width).toBe('210px'));
+    expect(JSON.parse(window.localStorage.getItem(PERSISTENCE_KEY)!)).toEqual({ columnWidths: { name: 210 } });
+  });
+
+  it('never shrinks a column below the minimum width when resizing', async () => {
+    const { container } = renderTable(
+      <Table columns={resizableColumns} onRequest={createTableRequest(records)} />,
+    );
+    const headerCell = container.querySelector('table-header-cell') as HTMLElement;
+    await waitFor(() => expect(headerCell.style.width).toBe('150px'));
+
+    const handle = getResizeHandle(container);
+    fireMouseWithPageX(handle, 'mouseDown', 500);
+    fireMouseWithPageX(document, 'mouseMove', 300);
+    fireMouseWithPageX(document, 'mouseUp', 0);
+
+    await waitFor(() => expect(headerCell.style.width).toBe('40px'));
+  });
+
+  it('restores persisted column widths on mount', async () => {
+    window.localStorage.setItem(PERSISTENCE_KEY, JSON.stringify({ columnWidths: { name: 275, unknown: 99 } }));
+    const { container } = renderTable(
+      <Table columns={resizableColumns} onRequest={createTableRequest(records)} persistenceKey={PERSISTENCE_KEY} />,
+    );
+    const headerCell = container.querySelector('table-header-cell') as HTMLElement;
+    await waitFor(() => expect(headerCell.style.width).toBe('275px'));
+  });
+
+  it('shows the empty message when there are no records', async () => {
+    const { findByText } = renderTable(
+      <Table columns={columns} onRequest={createTableRequest([])} emptyMessage="Nothing to see here" />,
+    );
+    expect(await findByText('Nothing to see here')).toBeInTheDocument();
+  });
+
+  it('shows an error in the footer when onRequest fails', async () => {
+    const onRequest: TableOnRequest<TestRecord> = async () => { throw new Error('Request exploded'); };
+    const { container } = renderTable(
+      <Table columns={columns} onRequest={onRequest} />,
+    );
+    await waitFor(() => expect(container.querySelector('internal-list-footer-error')).not.toBeNull());
+  });
+
+  it('lets a column renderValue use the bound CellValue component', async () => {
+    const pricedColumns: TableColumn<PricedRecord>[] = [
+      { id: 'name', field: 'name', label: 'Name', width: 150 },
+      { id: 'price', field: 'price', label: 'Price', width: 100, renderValue: ({ record, CellValue }) => <CellValue type="currency" value={record?.price} /> },
+    ];
+    const { findByText } = renderTable(
+      <Table columns={pricedColumns} onRequest={createPricedRequest(pricedRecords)} />,
+    );
+    expect(await findByText('$12.50')).toBeInTheDocument();
+  });
+
+  it('hides columns whose isVisible is false', async () => {
+    const columnsWithHidden: TableColumn<TestRecord>[] = [
+      ...columns,
+      { id: 'secret', field: 'id', label: 'Secret', width: 100, isVisible: false },
+    ];
+    const { container, findByText } = renderTable(
+      <Table columns={columnsWithHidden} onRequest={createTableRequest(records)} />,
+    );
+    await findByText('Alpha');
+    expect(container.querySelectorAll('table-header-cell')).toHaveLength(1);
+    expect(container.textContent).not.toContain('record-1');
+  });
+});
+
