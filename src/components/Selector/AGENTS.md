@@ -181,7 +181,7 @@ function MultiSelectExample() {
 
 **Selection state lives in `InternalSelector`, not in `Selector` or `SelectorButton`.** Both public components derive their initial selected IDs from `items[].subItems[].isSelected` on mount. `InternalSelector` then owns the live selection state as a local `ids` array. This keeps the parent components stateless with respect to selection — they only observe `onSelect` callbacks. A consequence: if `items` changes (e.g. a new fetch), `InternalSelector` re-derives its initial state from the new `items` via `useUpdatableState`.
 
-**`processSelectedItemsWithSections` enforces the `maxSectionsWithSelectableItems` constraint.** Rather than blocking the user from making the selection, it retroactively trims older selections to stay within the section limit when a new selection would exceed it. The trimming removes selections in their existing order (oldest first, via array index), not by section priority.
+**`processSelectedItemsWithSections` enforces the `maxSectionsWithSelectableItems` constraint.** Rather than blocking the user from making the selection, it retroactively trims older selections to stay within the section limit when a new selection would exceed it. It walks the selected ids newest-first: an id whose section is already counted is always kept, an id from a new section is kept (and its section counted) only while fewer than `maxSectionsWithSelectableItems` sections are counted, otherwise it is dropped. So with a limit of 1, any number of items from one section can be selected, and selecting an item in another section drops the selections from the older section. Section priority plays no part.
 
 ## Ambiguities and gotchas
 

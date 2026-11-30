@@ -9,7 +9,7 @@ Displays a live countdown to a target `DateTime`. Updates every second (when `sh
 | `to` | `DateTime` | Yes | Target date/time to count down to (Luxon `DateTime`). |
 | `showSeconds` | `boolean` | No | Include seconds in the output and update every second. Defaults to `false` (updates every minute). |
 | `showDays` | `boolean` | No | Include a days component in the output. Defaults to `false` (days are folded into the hours value). |
-| `asReadable` | `boolean` | No | Render as human-readable prose (e.g. `"2 hours, 15 minutes"`). Defaults to `false` (renders `hh:mm` or `d: hh:mm:ss`). |
+| `asReadable` | `boolean` | No | Render as human-readable prose (e.g. `"2 hours and 15 minutes"`; each unit is singular for exactly one, e.g. `"1 day"` / `"1 hour"`, and seconds are whole). Defaults to `false` (renders `hh:mm` or `d: hh:mm:ss`). |
 | `className` | `string` | No | Additional CSS class name applied to the outer `<countdown>` element. |
 
 ## Usage
@@ -26,10 +26,10 @@ const deadline = DateTime.now().plus({ hours: 2, minutes: 30 });
 // With seconds: "02:29:58"
 <Countdown to={deadline} showSeconds />
 
-// Prose format: "2 hours, 29 minutes"
+// Prose format: "2 hours and 29 minutes"
 <Countdown to={deadline} asReadable />
 
-// Days + prose: "1 day, 2 hours, 29 minutes"
+// Days + prose (deadline a day further out): "1 day, 2 hours and 29 minutes"
 <Countdown to={deadline} asReadable showDays />
 ```
 

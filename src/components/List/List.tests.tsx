@@ -112,3 +112,14 @@ describe('List request errors', () => {
     expect(onError.mock.calls[0][0].message).toBe('The server is unavailable');
   });
 });
+
+describe('List items change', () => {
+  it('reports its loaded items to the caller\'s onItemsChange', async () => {
+    const onItemsChange = vi.fn<(items: ReactListItem[]) => void>();
+    renderInTheme(<List items={createItems(3)} onItemsChange={onItemsChange} />);
+
+    await waitFor(() => expect(onItemsChange).toHaveBeenCalled());
+    const [loadedItems] = onItemsChange.mock.lastCall ?? [];
+    expect(loadedItems?.map(({ id }) => id)).toEqual(['change-1', 'change-2', 'change-3']);
+  });
+});

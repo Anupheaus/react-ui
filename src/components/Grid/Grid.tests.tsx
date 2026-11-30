@@ -80,6 +80,42 @@ describe('Grid', () => {
     expect(getGridElement(container).style.gridTemplateColumns).toBe('repeat(2, 1fr)');
   });
 
+  it('uses the largest spec whose width is at most the container width', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+    const widthSpy = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(700);
+
+    const { container, unmount } = render(
+      <Grid columns={1}>
+        <GridSpec width={600} columns={2} />
+        <GridSpec width={900} columns={3} />
+      </Grid>,
+    );
+    expect(getGridElement(container).style.gridTemplateColumns).toBe('repeat(2, 1fr)');
+    unmount();
+
+    widthSpy.mockReturnValue(1000);
+    const { container: wideContainer } = render(
+      <Grid columns={1}>
+        <GridSpec width={600} columns={2} />
+        <GridSpec width={900} columns={3} />
+      </Grid>,
+    );
+    expect(getGridElement(wideContainer).style.gridTemplateColumns).toBe('repeat(3, 1fr)');
+  });
+
+  it('uses the default column count when the container is narrower than every spec', () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(400);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);
+
+    const { container } = render(
+      <Grid columns={1}>
+        <GridSpec width={600} columns={2} />
+      </Grid>,
+    );
+
+    expect(getGridElement(container).style.gridTemplateColumns).toBe('repeat(1, 1fr)');
+  });
+
   it('falls back to the default column count when a spec is removed', () => {
     vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(CONTAINER_WIDTH);
     vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(100);

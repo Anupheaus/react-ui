@@ -15,6 +15,12 @@ export interface PhoneNumberProps extends InternalTextProps<string> {
   disableMakeCallButton?: boolean;
 }
 
+function getPhoneNumberError(value: string | undefined): string | undefined {
+  if (is.empty(value)) return;
+  // Surrounding spaces are dropped when the number is dialled, so they do not make it invalid.
+  if (!is.phoneNumber(value.trim())) return 'Invalid phone number';
+}
+
 export const PhoneNumber = createComponent('PhoneNumber', ({
   disableMakeCallButton = false,
   ...props
@@ -24,13 +30,11 @@ export const PhoneNumber = createComponent('PhoneNumber', ({
   } = props;
   const { validate } = useValidation();
 
-  const { error, enableErrors } = validate(() => {
-    if (is.empty(value)) return;
-    if (!is.phoneNumber(value)) return 'Invalid phone number';
-  });
+  const { error, enableErrors } = validate(() => getPhoneNumberError(value));
 
   const makeCall = useBound(() => {
-    if (is.empty(value) || error != null) return;
+    // The shown error stays null until the field is blurred, so the current value is validated here instead.
+    if (is.empty(value) || getPhoneNumberError(value) != null) return;
     window.open(`tel:${value.trim()}`);
   });
 

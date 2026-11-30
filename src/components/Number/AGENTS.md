@@ -14,7 +14,7 @@ Extends `InternalTextProps<number | undefined>` (all `Field` and `Text` props ap
 | `min` | `number` | No | Minimum allowed value; shows an error when exceeded |
 | `max` | `number` | No | Maximum allowed value; shows an error when exceeded |
 | `step` | `number` | No | Increment/decrement step for `count`/`percent` buttons (default: `1`) |
-| `allowDecimals` | `boolean \| number` | No | Allow decimal input. A number sets the decimal places. Defaults to `true` for `currency`, `false` otherwise |
+| `allowDecimals` | `boolean \| number` | No | Allow decimal input. A number sets the decimal places (values are rounded to it); `true` allows any number of places (values are not rounded); `false` rounds to whole numbers. Defaults to `2` for `currency`, `false` otherwise |
 | `allowNegatives` | `boolean` | No | Allow negative values. Always `true` for `currency` and `percent` |
 | `endAdornments` | `ReactNode` | No | Additional end-toolbar content appended after built-in buttons |
 | `label` | `ReactNode` | No | Label rendered above the field |

@@ -16,6 +16,22 @@ describe('processSelectedItemsWithSections', () => {
     expect(processSelectedItemsWithSections(['handle', 'door', 'window'], 5, items)).toEqual(['handle', 'door', 'window']);
   });
 
+  it('keeps every selection within a single section when the limit is one', () => {
+    expect(processSelectedItemsWithSections(['window', 'door'], 1, items)).toEqual(['window', 'door']);
+  });
+
+  it('keeps the newest selection and drops selections from other sections once the limit is reached', () => {
+    expect(processSelectedItemsWithSections(['window', 'handle'], 1, items)).toEqual(['handle']);
+  });
+
+  it('keeps ids from an already-counted section after the limit is reached', () => {
+    expect(processSelectedItemsWithSections(['window', 'handle', 'door'], 1, items)).toEqual(['window', 'door']);
+  });
+
+  it('keeps selections from as many sections as the limit allows', () => {
+    expect(processSelectedItemsWithSections(['window', 'handle'], 2, items)).toEqual(['window', 'handle']);
+  });
+
   it('does not mutate the input array', () => {
     const selectedIds = ['window', 'handle'];
     processSelectedItemsWithSections(selectedIds, 5, items);

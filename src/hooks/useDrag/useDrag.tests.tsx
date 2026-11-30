@@ -157,6 +157,26 @@ describe('useDrag', () => {
     expect(onDragEnd).not.toHaveBeenCalled();
   });
 
+  it('starts the next drag afresh after being disabled mid-drag and re-enabled', () => {
+    const onDragStart = vi.fn();
+    const onDragging = vi.fn();
+    const onDragEnd = vi.fn();
+    const { getByTestId, rerender } = render(<DragHarness onDragStart={onDragStart} onDragging={onDragging} onDragEnd={onDragEnd} />);
+
+    dispatchMouse(getByTestId('handle'), 'mousedown', { x: 0, y: 0 });
+    dispatchMouse(document, 'mousemove', { x: 50, y: 0 });
+    expect(onDragStart).toHaveBeenCalledTimes(1);
+
+    rerender(<DragHarness isEnabled={false} onDragStart={onDragStart} onDragging={onDragging} onDragEnd={onDragEnd} />);
+    rerender(<DragHarness isEnabled onDragStart={onDragStart} onDragging={onDragging} onDragEnd={onDragEnd} />);
+
+    dispatchMouse(getByTestId('handle'), 'mousedown', { x: 0, y: 0 });
+    dispatchMouse(document, 'mousemove', { x: 50, y: 0 });
+
+    expect(onDragStart).toHaveBeenCalledTimes(2);
+    expect(onDragging).not.toHaveBeenCalled();
+  });
+
   it('measures the movable element instead of the handle when one is given', () => {
     const { handle, getByTestId, onDragStart } = renderHarness({ useMovable: true });
     const movable = getByTestId('movable');

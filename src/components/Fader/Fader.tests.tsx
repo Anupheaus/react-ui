@@ -30,6 +30,21 @@ function Harness({ isVisible, label = 'Hello', duration, fadeInDuration, fadeOut
   );
 }
 
+/** Unkeyed, so a new label only edits the existing text node (a characterData mutation) rather than replacing the element. */
+function TextOnlyHarness({ isVisible, label = 'Hello' }: HarnessProps) {
+  return (
+    <FaderProvider duration={100}>
+      <div data-testid="fader-parent">
+        {isVisible && (
+          <Fader>
+            <span className="card">{label}</span>
+          </Fader>
+        )}
+      </div>
+    </FaderProvider>
+  );
+}
+
 describe('Fader', () => {
   beforeEach(() => { vi.useFakeTimers(); });
   afterEach(() => { vi.useRealTimers(); });
@@ -80,20 +95,37 @@ describe('Fader', () => {
     expect(parent.querySelector('fading-out')).toBeNull();
   });
 
-  // Keyed so a new label replaces the element: the observer watches childList, not text-only (characterData) edits.
-  it('fades out the latest content after the children change', async () => {
+  it('fades out the latest content when the children change in the first re-render', async () => {
     const { getByTestId, rerender } = render(<Harness isVisible label="First" duration={100} />);
-    // The first re-render re-subscribes the observer (its effect is keyed on the element ref), so the change made in that
-    // same commit is not seen; a later change is. See the report on Fader.tsx's observer effect.
+    rerender(<Harness isVisible label="Second" duration={100} />);
+    // The MutationObserver that records the new content delivers its records asynchronously.
+    await act(async () => { await Promise.resolve(); });
+    rerender(<Harness isVisible={false} label="Second" duration={100} />);
+
+    const fadingOut = getByTestId('fader-parent').querySelector('fading-out');
+    expect(fadingOut?.textContent).toBe('Second');
+  });
+
+  it('fades out the latest content after several changes', async () => {
+    const { getByTestId, rerender } = render(<Harness isVisible label="First" duration={100} />);
     rerender(<Harness isVisible label="Second" duration={100} />);
     await act(async () => { await Promise.resolve(); });
     rerender(<Harness isVisible label="Third" duration={100} />);
-    // The MutationObserver that records the new content delivers its records asynchronously.
     await act(async () => { await Promise.resolve(); });
     rerender(<Harness isVisible={false} label="Third" duration={100} />);
 
     const fadingOut = getByTestId('fader-parent').querySelector('fading-out');
     expect(fadingOut?.textContent).toBe('Third');
+  });
+
+  it('fades out the latest content after a text-only edit', async () => {
+    const { getByTestId, rerender } = render(<TextOnlyHarness isVisible label="First" />);
+    rerender(<TextOnlyHarness isVisible label="Second" />);
+    await act(async () => { await Promise.resolve(); });
+    rerender(<TextOnlyHarness isVisible={false} label="Second" />);
+
+    const fadingOut = getByTestId('fader-parent').querySelector('fading-out');
+    expect(fadingOut?.textContent).toBe('Second');
   });
 });
 

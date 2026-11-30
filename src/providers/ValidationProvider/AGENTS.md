@@ -64,6 +64,11 @@ Delegates passed to `validate()` receive a `tools` argument:
 |--------|-------------|
 | `validateRequired(value, isRequired, message?)` | Returns the error message if `value` is empty/null/NaN and `isRequired` is `true` |
 
+### How errors propagate
+
+- A field's errors flow up to the owning `useValidation` (through any `ValidateSection` and any nested `useValidation`). Additions, removals and changes to an existing error (e.g. a new message while the field stays invalid) all propagate.
+- When a `ValidateSection` unmounts, it withdraws every error it contributed (including those of fields unmounting with it) and its id from the invalid sections, so `isValid()` on the owner reflects only what is still mounted.
+
 ---
 
 [← Back to Providers](../AGENTS.md)

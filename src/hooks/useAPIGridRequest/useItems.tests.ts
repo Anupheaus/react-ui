@@ -39,6 +39,24 @@ describe('useItems — static items', () => {
     await waitFor(() => expect(result.current.total).toBe(5));
   });
 
+  it('is not loading once the provided items have been served', async () => {
+    const items = createItems(5);
+    const { result } = renderHook(() => useItems<Item>({ items }));
+
+    await waitFor(() => expect(result.current.total).toBe(5));
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it('is not loading after paging through the provided items', async () => {
+    const items = createItems(60);
+    const { result } = renderHook(() => useItems<Item>({ items, initialLimit: 10 }));
+
+    act(() => { result.current.request({ offset: 50, limit: 10 }); });
+
+    await waitFor(() => expect(result.current.items).toEqual(items.slice(50, 60)));
+    expect(result.current.isLoading).toBe(false);
+  });
+
   it('pages through the items when request is called with a new offset', async () => {
     const items = createItems(60);
     const { result } = renderHook(() => useItems<Item>({ items, initialLimit: 10 }));
@@ -91,6 +109,24 @@ describe('useItems — onRequest', () => {
     await waitFor(() => expect(result.current.total).toBe(10));
     expect(result.current.items).toEqual(source);
     expect(result.current.isLoading).toBe(false);
+  });
+
+  it('stops loading when the response is given synchronously, before onRequest first awaits', async () => {
+    const source = createItems(10);
+    const { result } = renderHook(() => useItems<Item>({ onRequest: respondFrom(source) }));
+
+    await waitFor(() => expect(result.current.total).toBe(10));
+    expect(result.current.items).toEqual(source);
+    expect(result.current.isLoading).toBe(false);
+  });
+
+  it('keeps loading while a request is still outstanding', async () => {
+    const onRequest = vi.fn(async (): Promise<void> => { /* never responds */ });
+    const { result } = renderHook(() => useItems<Item>({ onRequest }));
+
+    await waitFor(() => expect(onRequest).toHaveBeenCalledTimes(1));
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 60)); });
+    expect(result.current.isLoading).toBe(true);
   });
 
   it('only requests the part of a new page that is not already cached', async () => {

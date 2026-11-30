@@ -55,7 +55,8 @@ export const Grid = createComponent('Grid', ({
     },
   }), [specs, refresh]);
 
-  const actualColumns = containerWidth == null ? columns : (specs.toValuesArray().orderBy(({ width }) => width).find(({ width }) => width >= containerWidth)?.columns ?? columns);
+  // The active breakpoint is the largest spec width that the container still meets (mobile-first, like CSS min-width).
+  const actualColumns = containerWidth == null ? columns : (specs.toValuesArray().orderBy(({ width }) => width).filter(({ width }) => width <= containerWidth).last()?.columns ?? columns);
 
   const styles = useMemo<CSSProperties>(() => ({
     gridTemplateColumns: `repeat(${actualColumns}, 1fr)`,

@@ -10,7 +10,7 @@ Extends `FieldProps` (label, error, help, width, isOptional, etc.).
 |------|------|----------|-------------|
 | `value` | `string` | No | Controlled PIN value (partial values are accepted) |
 | `onChange` | `(value: string) => void` | No | Called with the trimmed PIN string on every digit change |
-| `onSubmit` | `(value: string) => void` | No | Called when the last digit is entered and the PIN is complete |
+| `onSubmit` | `(value: string) => void` | No | Called when the last digit is entered and every digit is filled (not called if an earlier digit is still empty) |
 | `length` | `number` | No | Number of digit boxes (default: `4`) |
 | `isCensored` | `boolean` | No | Show `•` instead of the entered digit (default: `true`) |
 | `initialFocus` | `boolean` | No | Auto-focus the first digit box on mount |

@@ -47,30 +47,31 @@ All types live in **`configurator-models.ts`**. Import from there.
 ```
 Configurator (Configurator.tsx)           ← Root: Field + Scroller + column-widths provider
 └── ConfiguratorColumnWidthsProvider      ← column-widths/ConfiguratorColumnWidthsProvider.tsx
-    ├── ConfiguratorItemRow (header)     ← ConfiguratorItemRow.tsx
+    ├── ConfiguratorItemRow (header)      ← ConfiguratorItemRow.tsx
     ├── ConfiguratorItemRow (×N items)    ← same
-    ├── ConfiguratorAddItem               ← ConfiguratorAddItem.tsx
     └── ConfiguratorItemRow (footer?)     ← same
 
 ConfiguratorItemRow
 ├── ConfiguratorCell (column 0: first column)
+│   └── ConfiguratorAddButton?            ← ConfiguratorAddButton.tsx ("add item" on the header, "add sub-item" on an item row)
 ├── ConfiguratorCell (×slices)            ← ConfiguratorCell.tsx
 ├── ConfiguratorAddSlice? (if header)     ← ConfiguratorAddSlice.tsx
-└── Flex (sub-rows, if any)
-    ├── ConfiguratorSubItemRow (×N)       ← ConfiguratorSubItemRow.tsx
-    └── ConfiguratorAddItem? (add sub-item)
+└── Flex (sub-rows, if the item has sub-items or onAddSubItem is given)
+    └── ConfiguratorSubItemRow (×N)       ← ConfiguratorSubItemRow.tsx
 ```
+
+There is no separate "add item" row: adding is an icon button inside the first-column cell.
 
 ### File roles
 
 | File | Role |
 |------|------|
-| **Configurator.tsx** | Root. Owns `items` state (via `useUpdatableState`), builds header/footer/add rows, wires `Scroller` and shadow visibility, provides `ConfiguratorColumnWidthsProvider`. |
+| **Configurator.tsx** | Root. Keeps only the set of expanded item ids in local state (`items` stay owned by the caller), builds the header and footer rows, wires `Scroller` and shadow visibility, provides `ConfiguratorColumnWidthsProvider`. |
 | **ConfiguratorItemRow.tsx** | One row: first cell + one `ConfiguratorCell` per slice, optional `ConfiguratorAddSlice` (header only), and collapsible block of `ConfiguratorSubItemRow` + optional "add sub-item". |
 | **ConfiguratorCell.tsx** | Single cell. Uses `useConfiguratorColumnWidths` for width, renders expand icon (first column + expandable), calls `item.renderCell` or shows label/text. Handles header/footer/sub-item styling and sticky/pinned. |
 | **ConfiguratorSubItemRow.tsx** | One sub-row: first cell + one cell per slice; no expand, no add-slice. |
-| **ConfiguratorAddItem.tsx** | "Add item" or "add sub-item" row: builds a fake `ConfiguratorItem` and renders one `ConfiguratorCell`; `onSelect` triggers the add callback. |
-| **ConfiguratorAddSlice.tsx** | "Add slice" cell in the header row: fake item, single `ConfiguratorCell`, `onSelect` = add slice. |
+| **ConfiguratorAddButton.tsx** | Icon button (with optional tooltip) rendered by `ConfiguratorCell` at the end of a first-column cell when the cell has an `onAdd` (never on the footer). The header uses it for `onAddItem`; item rows use it for `onAddSubItem(item)`. |
+| **ConfiguratorAddSlice.tsx** | "Add slice" icon button (with `addSliceTooltip`) appended after the slice cells of the header row; calls `onAddSlice`. Not a `ConfiguratorCell`. |
 | **configurator-column-utils.ts** | `convertFirstCellIntoConfiguratorItem(firstCell, renderFirstCell)` – turns `ConfiguratorFirstCell` into a `ConfiguratorItem` for the header row. `isFirstItem(item)` for internal use. |
 | **column-widths/** | Context + provider + hook for column widths: header cells report width; non-header cells receive min/max/width via `useConfiguratorColumnWidths` and apply to DOM. |
 
@@ -80,8 +81,8 @@ ConfiguratorItemRow
 
 ### State and callbacks
 
-- **Items** – `Configurator` holds `items` with `useUpdatableState(providedItems, [providedItems])`. Expanding a row updates that state via `onExpandItem` → `expandItem` (replaces the item by `id` with `{ ...item, isExpanded }`).
-- **Add actions** – `onAddItem`, `onAddSubItem(item)`, `onAddSlice` are optional. When provided, the corresponding "Add" row/cell is shown and calls them on click.
+- **Items** – `items` are rendered as given; `Configurator` does not copy them into state. It keeps a `Set` of expanded item ids (`useState`) and derives the rendered items with `useMemo`, marking an item `isExpanded: true` when its id is in the set. Expanding a row calls `onExpandItem` → `expandItem`, which adds or removes the id. An item's own `isExpanded: true` is still honoured, but collapsing it from the UI only works for ids the Configurator expanded itself.
+- **Add actions** – `onAddItem`, `onAddSubItem(item)`, `onAddSlice` are optional. When provided, the corresponding add button is shown (header first cell, each item's first cell, and after the header's slice cells respectively), with tooltips from `addItemTooltip`, `addSubItemTooltip` and `addSliceTooltip`.
 
 ### Column widths
 
@@ -90,7 +91,7 @@ ConfiguratorItemRow
 
 ### Scroller and shadows
 
-- **Scroller** wraps the grid and reports `onShadowVisibilityChange` (top/left/bottom/right). Configurator keeps that in `visibleShadows` and passes it to rows and add-row for right/bottom edge shadows.
+- **Scroller** wraps the grid and reports `onShadowVisibilityChange` (top/left/bottom/right). Configurator keeps that in `visibleShadows` and passes it to the rows (header top shadow, footer bottom shadow, first-column right shadow).
 - Custom bottom/right shadow elements are rendered via `footerContent` on the Scroller.
 
 ### Styling
@@ -118,7 +119,7 @@ ConfiguratorItemRow
 
 ## Public API (what consumers use)
 
-- **Component**: `<Configurator firstCell={...} items={...} slices={...} footer={...} addItemLabel addSubItemLabel addSliceLabel onAddItem onAddSubItem onAddSlice />`
+- **Component**: `<Configurator firstCell={...} items={...} slices={...} footer={...} addItemTooltip addSubItemTooltip addSliceTooltip onAddItem onAddSubItem onAddSlice />`
 - **Types**: Export from **index.ts**: `Configurator`, plus from **configurator-models**: `ConfiguratorFirstCell`, `ConfiguratorItem`, `ConfiguratorSubItem`, `ConfiguratorSlice`.
 
 Consumers are responsible for building `items` and `slices` with the correct `data` and `renderCell` implementations; the component does not fetch or mutate domain data beyond expand state.

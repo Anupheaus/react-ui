@@ -4,36 +4,82 @@ import { WindowDefinitionRenderer } from './WindowDefinitionRenderer';
 import { windowsDefinitionsManager } from './WindowDefinitionsManager';
 import type { ReactUIDialogOnlyWindow, ReactUIWindow, WindowDefinition, WindowDefinitionProps } from './WindowsModels';
 
+const STRING_DELIMITERS = new Set(['\'', '"', '`']);
+const OPENING_BRACKETS = new Set(['(', '[', '{']);
+const CLOSING_BRACKETS = new Set([')', ']', '}']);
+const BACKSLASH = '\\';
+
+/** Returns true when the character at the index is preceded by an odd number of backslashes (i.e. it is escaped). */
+function isEscaped(str: string, index: number): boolean {
+  let backslashCount = 0;
+  for (let charIndex = index - 1; charIndex >= 0 && str[charIndex] === BACKSLASH; charIndex--) backslashCount++;
+  return backslashCount % 2 === 1;
+}
+
+/** Given the index of a closing string delimiter, returns the index of its opening delimiter. */
+function findStringStart(str: string, closingIndex: number): number {
+  const delimiter = str[closingIndex];
+  for (let charIndex = closingIndex - 1; charIndex >= 0; charIndex--) {
+    if (str[charIndex] === delimiter && !isEscaped(str, charIndex)) return charIndex;
+  }
+  return -1;
+}
+
+/** Given the index of an opening string delimiter, returns the index of its closing delimiter. */
+function findStringEnd(str: string, openingIndex: number): number {
+  const delimiter = str[openingIndex];
+  for (let charIndex = openingIndex + 1; charIndex < str.length; charIndex++) {
+    if (str[charIndex] === delimiter && !isEscaped(str, charIndex)) return charIndex;
+  }
+  return str.length;
+}
+
+/** Walks backwards from the closing parenthesis of a parameter list to its opening parenthesis, skipping string literals. */
+function findParamsStart(str: string, paramsEnd: number): number {
+  let depth = 1;
+  let charIndex = paramsEnd - 1;
+  while (charIndex >= 0) {
+    const char = str[charIndex];
+    if (STRING_DELIMITERS.has(char)) {
+      charIndex = findStringStart(str, charIndex) - 1;
+      continue;
+    }
+    if (char === ')') depth++;
+    else if (char === '(') depth--;
+    if (depth === 0) return charIndex;
+    charIndex--;
+  }
+  return -1;
+}
+
+/** Counts the top-level, comma-separated parameters, ignoring commas inside string literals and nested brackets. */
+function countParams(paramsStr: string): number {
+  if (paramsStr === '') return 0;
+  let bracketDepth = 0;
+  let count = 1;
+  for (let charIndex = 0; charIndex < paramsStr.length; charIndex++) {
+    const char = paramsStr[charIndex];
+    if (STRING_DELIMITERS.has(char)) charIndex = findStringEnd(paramsStr, charIndex);
+    else if (OPENING_BRACKETS.has(char)) bracketDepth++;
+    else if (CLOSING_BRACKETS.has(char)) bracketDepth--;
+    else if (char === ',' && bracketDepth === 0) count++;
+  }
+  return count;
+}
+
 /**
  * Parses a function's toString() and returns the parameter count of the last (innermost) function.
- * Handles nested arrow functions and function declarations, e.g. (utils) => (...args) => ...
+ * Handles nested arrow functions and function declarations, e.g. (utils) => (...args) => ...,
+ * and ignores commas inside string literals and nested array/object defaults.
  */
 function getArgsLengthFromDefinitionString(fn: AnyFunction): number {
   const str = fn.toString();
   const arrow = str.lastIndexOf(') =>');
   const block = str.lastIndexOf(') {');
-  const end = arrow > block ? arrow : block;
-  if (end === -1) return 0;
-  let depth = 1;
-  let i = end - 1;
-  while (i >= 0 && depth > 0) {
-    const c = str[i];
-    if (c === ')') depth++;
-    else if (c === '(') depth--;
-    i--;
-  }
-  const paramsStart = i + 1;
-  const paramsStr = str.slice(paramsStart + 1, end).trim();
-  if (paramsStr === '') return 0;
-  let paramDepth = 0;
-  let count = 1;
-  for (let j = 0; j < paramsStr.length; j++) {
-    const c = paramsStr[j];
-    if (c === '(' || c === '[' || c === '{') paramDepth++;
-    else if (c === ')' || c === ']' || c === '}') paramDepth--;
-    else if (c === ',' && paramDepth === 0) count++;
-  }
-  return count;
+  const paramsEnd = arrow > block ? arrow : block;
+  if (paramsEnd === -1) return 0;
+  const paramsStart = findParamsStart(str, paramsEnd);
+  return countParams(str.slice(paramsStart + 1, paramsEnd).trim());
 }
 
 export interface CreateWindowOptions {

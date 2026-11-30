@@ -18,10 +18,10 @@ Added to every `HTMLElement` in the browser. Available nowhere in SSR (all exten
 - `pageCoordinates()` — position relative to the document (includes scroll offset)
 - `coordinates()` — `{ clientLeft, clientTop }` (rarely needed; prefer `pageCoordinates`)
 - `centreCoordinates()` — centre point of the element, margin-excluded
-- `dimensions(options?)` — width/height/top/left including margins by default; pass `{ excludingMargin, excludingPadding, excludingBorder }` to strip individual layers
+- `dimensions(options?)` — width/height/top/left including margins by default; pass `{ excludingMargin, excludingPadding, excludingBorder }` to strip individual layers (each removes both sides of that layer from width/height and moves the origin inward by the top/left side)
 - `geometry()` — `pageCoordinates` combined with margin-excluded width/height; the canonical "where is this element on the page" call
 - `isUnderCoordinates(coords)` — whether a `{ x, y }` point falls within this element's `geometry()`
-- `distanceTo(coords)` — Euclidean distance from `{ x, y }` to the nearest edge of this element; returns `0` if the point is inside
+- `distanceTo(coords)` — Euclidean distance from `{ x, y }` to the nearest point of this element's `geometry()`; returns `0` if the point is inside. An axis on which the point lies within the element's span contributes `0` (a point level with the element measures straight across)
 - `parentElements(untilElement?)` — ancestor `HTMLElement[]` walking up the DOM, stopping before `untilElement`
 - `parentNodes(untilNode?)` — ancestor `Node[]` (including non-element nodes) walking up the DOM
 - `simulateEvent(eventName, eventData)` — delegates to `Document.simulateEvent` with `this` as the target

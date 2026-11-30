@@ -67,6 +67,13 @@ describe('Email', () => {
     expect(open).not.toHaveBeenCalled();
   });
 
+  it('does not open a mailto link for an invalid address before the field has been blurred', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    render(<Email value="bad" />);
+    fireEvent.click(screen.getByRole('button'));
+    expect(open).not.toHaveBeenCalled();
+  });
+
   it('hides the send button when disableSendEmailButton is set', () => {
     render(<Email value="someone@example.com" disableSendEmailButton />);
     expect(screen.queryByRole('button')).toBeNull();

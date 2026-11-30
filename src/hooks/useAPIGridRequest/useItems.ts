@@ -53,16 +53,19 @@ export function useItems<T extends ListItemType>({ initialLimit = 20, items, act
 
   const makeRequest = (pagination: DataPagination, doUpdate = true) => {
     const fullPagination = lastPaginationRequestRef.current = { offset: 0, ...pagination } as FullPagination;
-    let isLoading = false;
+    // Requests from this call still awaiting a response. onRequest may respond synchronously (before its first await), in
+    // which case the response arrives before the state below is set, so loading is derived from what is still pending.
+    const pendingRequestIds = new Set<string>();
     const currentRequestId = currentRequestIdRef.current = Math.uniqueId();
     breakDownRequests({ offset: 0, ...pagination, total: stateRef.current.total, cachedItems }).map(async requestedPagination => {
       prepareItems(cachedItems, requestedPagination);
       const requestId = Math.uniqueId();
       asyncRequests.add(requestId);
-      isLoading = true;
+      pendingRequestIds.add(requestId);
       try {
         await request({ requestId, pagination: requestedPagination }, ({ requestId: responseRequestId, items: responseItems, total }) => {
           asyncRequests.delete(responseRequestId);
+          pendingRequestIds.delete(requestId);
           cachedItems.length = total;
           saveItems(cachedItems, responseItems, requestedPagination);
           if (currentRequestId !== currentRequestIdRef.current) return; // a new request has been made
@@ -76,6 +79,7 @@ export function useItems<T extends ListItemType>({ initialLimit = 20, items, act
         });
       } catch (e) {
         asyncRequests.delete(requestId);
+        pendingRequestIds.delete(requestId);
         if (asyncRequests.size === 0 && stateRef.current.isLoading === true) {
           stateRef.current.isLoading = false;
           stateRef.current.total = 0;
@@ -91,7 +95,7 @@ export function useItems<T extends ListItemType>({ initialLimit = 20, items, act
     stateRef.current = {
       ...stateRef.current,
       items: cachedItems.slice(fullPagination.offset, fullPagination.offset + fullPagination.limit) ?? [],
-      isLoading,
+      isLoading: pendingRequestIds.size > 0,
       ...fullPagination,
     };
     if (doUpdate) doDebouncedUpdate();

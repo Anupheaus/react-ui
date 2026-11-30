@@ -12,7 +12,7 @@ function useDrag(props?: UseDragProps): { draggableProps: Partial<DOMAttributes<
 
 | Parameter | Type | Required | Description |
 |-----------|------|----------|-------------|
-| `isEnabled` | `boolean` | No | Whether dragging is active (default `true`). |
+| `isEnabled` | `boolean` | No | Whether dragging is active (default `true`). Turning it off mid-drag abandons that drag without calling `onDragEnd`; the next drag after re-enabling starts afresh with `onDragStart`. |
 | `onDragStart` | `(event: UseDragEvent) => void` | No | Called once the pointer has moved more than 10 px from where the drag began. |
 | `onDragging` | `(event: UseDragEvent) => void` | No | Called on every `mousemove` after dragging starts. |
 | `onDragEnd` | `(event: UseDragEvent) => void` | No | Called when the mouse button is released. |

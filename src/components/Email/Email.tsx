@@ -11,6 +11,11 @@ export interface EmailProps extends InternalTextProps<string> {
   disableSendEmailButton?: boolean;
 }
 
+function getEmailError(value: string | undefined): string | undefined {
+  if (is.empty(value)) return;
+  if (!is.email(value)) return 'Invalid email address';
+}
+
 export const Email = createComponent('Email', ({
   disableSendEmailButton = false,
   ...props
@@ -20,13 +25,11 @@ export const Email = createComponent('Email', ({
   } = props;
   const { validate } = useValidation();
 
-  const { error, enableErrors } = validate(() => {
-    if (is.empty(value)) return;
-    if (!is.email(value)) return 'Invalid email address';
-  });
+  const { error, enableErrors } = validate(() => getEmailError(value));
 
   const sendEmail = useBound(() => {
-    if (is.empty(value) || error != null) return;
+    // The shown error stays null until the field is blurred, so the current value is validated here instead.
+    if (is.empty(value) || getEmailError(value) != null) return;
     window.open(`mailto:${value}`);
   });
 

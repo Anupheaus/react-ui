@@ -42,6 +42,22 @@ describe('createWindow', () => {
     expect(DestructuredWindow.argsLength).toBe(3);
   });
 
+  it('ignores commas and brackets inside string defaults', () => {
+    const StringDefaultsWindow = createWindow('CreateWindowStringDefaults', () => (label: string = 'a,b', title: string = "c(d,e", suffix: string = `f),g`) => (
+      <span>{label}{title}{suffix}</span>
+    ));
+
+    expect(StringDefaultsWindow.argsLength).toBe(3);
+  });
+
+  it('ignores commas inside nested array and object defaults', () => {
+    const NestedDefaultsWindow = createWindow('CreateWindowNestedDefaults', () => (values: number[] = [1, 2, 3], point: Point = { x: 1, y: 2 }) => (
+      <span>{values.length}{point.x}</span>
+    ));
+
+    expect(NestedDefaultsWindow.argsLength).toBe(2);
+  });
+
   it('counts the arguments of the inner function of a function definition', () => {
     const FunctionWindow = createWindow('CreateWindowFunctionDefinition', function definition() {
       return function content(first: string, second: string, third: string) {

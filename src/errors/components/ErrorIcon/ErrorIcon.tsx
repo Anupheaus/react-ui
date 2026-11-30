@@ -1,8 +1,9 @@
 import { createStyles } from '../../../theme';
-import type { ComponentProps} from 'react';
-import { useMemo } from 'react';
+import type { ComponentProps } from 'react';
 import { createComponent } from '../../../components/Component';
-import type { Icon } from '../../../components/Icon';
+// Imported from the Icon file rather than the components barrel: Icon's own import graph never reaches src/errors, so this
+// cannot form a cycle, whereas the barrel pulls in components (e.g. Checkbox) that import ErrorIcon back.
+import { Icon } from '../../../components/Icon/Icon';
 import { ErrorTooltip } from '../ErrorTooltip';
 import type { Error } from '@anupheaus/common';
 
@@ -21,10 +22,9 @@ export const ErrorIcon = createComponent('ErrorIcon', ({
   ...props
 }: Props) => {
   const { css, join } = useStyles();
-  const IconComponent = useMemo(() => require('../../../components/Icon').Icon as typeof Icon, []);
   return (
     <ErrorTooltip error={error}>
-      <IconComponent {...props} name={'error'} className={join(props.className, css.icon)} />
+      <Icon {...props} name={'error'} className={join(props.className, css.icon)} />
     </ErrorTooltip>
   );
 });

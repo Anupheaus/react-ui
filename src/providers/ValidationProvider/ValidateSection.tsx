@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { createComponent } from '../../components/Component';
 import type { ValidationContextProps } from './ValidationContext';
 import { ValidationContext } from './ValidationContext';
@@ -38,9 +38,10 @@ export const ValidateSection = createComponent('ValidateSection', ({
       invalidSections.add(id);
     }
     // listen on errors
-    return errors.onModified((records, reason) => {
+    const unsubscribe = errors.onModified((records, reason) => {
       switch (reason) {
-        case 'add': hookErrors.upsert(records); break;
+        // upserting an existing error (e.g. a changed message) emits 'update', which must reach the owner too
+        case 'add': case 'update': hookErrors.upsert(records); break;
         case 'remove': hookErrors.remove(records); break;
         case 'clear': hookErrors.clear(); break;
       }
@@ -50,13 +51,15 @@ export const ValidateSection = createComponent('ValidateSection', ({
         invalidSections.remove(id);
       }
     });
+    return () => {
+      unsubscribe();
+      // Withdraw what this section contributed here rather than in a later effect: when the section unmounts with its
+      // fields, React runs this cleanup before the fields' cleanups, so the fields' errors are still in `errors`. Once
+      // unsubscribed, the fields removing them would no longer reach the owner and they would be left behind.
+      hookErrors.remove(errors.ids());
+      invalidSections.remove(id);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- subscribe once on mount; the records, collection and id are fixed for this section
-  }, []);
-
-  useEffect(() => () => {
-    hookErrors.remove(errors.ids());
-    invalidSections.remove(id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- unmount-only cleanup of what this section contributed
   }, []);
 
   const context = useMemo<ValidationContextProps>(() => ({

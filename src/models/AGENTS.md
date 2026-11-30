@@ -40,7 +40,7 @@ Core item type used by every list, table, and grid component in the library.
 Static helpers on the `ReactListItem` namespace — import the namespace itself, not individual functions:
 
 - `ReactListItem.render(item)` — renders an item's label as a `ReactNode`; returns a loading `Skeleton` if the item is a `Promise` or has no displayable text
-- `ReactListItem.from(item)` — normalises a `ListItemType` (string, plain record, or full `ReactListItem`) into a `ReactListItem`
+- `ReactListItem.from(item)` — normalises a `ListItemType` into a `ReactListItem`: a string becomes `{ id, text }` with the string as both; an object that already has a string `text` (a `ListItem`/`ReactListItem`) is returned as-is, keeping its label, icon, etc.; a bare record with only an `id` gets `{ id, text: id }`
 - `ReactListItem.is(value)` — type guard: true for objects with a non-empty `id` and string `text`
 - `ReactListItem.createClickEvent(event, item, index?)` — mutates a `MouseEvent` into a `ListItemClickEvent` by attaching `id`, `item`, `data`, `ordinal`
 - `ReactListItem.createEvent(item)` — creates a synthetic `ListItemEvent` from a `ReactListItem` without a real DOM event (used for programmatic callbacks)

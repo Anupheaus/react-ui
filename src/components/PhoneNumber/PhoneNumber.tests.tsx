@@ -60,6 +60,12 @@ describe('PhoneNumber', () => {
     expect(screen.queryByText(INVALID_MESSAGE)).toBeNull();
   });
 
+  it('treats a number with surrounding spaces as valid', () => {
+    const { container } = render(<PhoneNumber value={` ${VALID_NUMBER} `} />);
+    fireEvent.blur(getInput(container));
+    expect(screen.queryByText(INVALID_MESSAGE)).toBeNull();
+  });
+
   it('prefers a provided error over its own validation', () => {
     const { container } = render(<PhoneNumber value="12" error="Taken" />);
     fireEvent.blur(getInput(container));
@@ -79,6 +85,13 @@ describe('PhoneNumber', () => {
     fireEvent.blur(getInput(container));
     fireEvent.click(screen.getByRole('button'));
     rerender(<PhoneNumber value="" />);
+    fireEvent.click(screen.getByRole('button'));
+    expect(open).not.toHaveBeenCalled();
+  });
+
+  it('does not open a tel link for an invalid number before the field has been blurred', () => {
+    const open = vi.spyOn(window, 'open').mockImplementation(() => null);
+    render(<PhoneNumber value="12" />);
     fireEvent.click(screen.getByRole('button'));
     expect(open).not.toHaveBeenCalled();
   });

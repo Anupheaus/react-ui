@@ -45,6 +45,14 @@ describe('Number', () => {
     expect(onChange).toHaveBeenCalledWith(2.3);
   });
 
+  it('shows and reports decimals unchanged when any number of decimals is allowed', () => {
+    const onChange = vi.fn();
+    const { container } = render(<Number value={2.5} allowDecimals onChange={onChange} />);
+    expect(getInput(container).value).toBe('2.5');
+    fireEvent.change(getInput(container), { target: { value: '3.25' } });
+    expect(onChange).toHaveBeenCalledWith(3.25);
+  });
+
   it('reports an empty input as no value', () => {
     const onChange = vi.fn();
     const { container } = render(<Number value={1} isOptional onChange={onChange} />);

@@ -1,6 +1,6 @@
 # Email
 
-A text input for email addresses. It validates the format on blur and shows an inline error for invalid addresses. A send-email button (opens `mailto:`) is shown by default in the end toolbar; it is disabled while the value is empty or invalid.
+A text input for email addresses. It validates the format on blur and shows an inline error for invalid addresses. A send-email button (opens `mailto:`) is shown by default in the end toolbar; clicking it does nothing while the value is empty or invalid. The value is checked when the button is clicked, so an invalid address is never opened even before the field has been blurred and its error shown.
 
 ## Props
 

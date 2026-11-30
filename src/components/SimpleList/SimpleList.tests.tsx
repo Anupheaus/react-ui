@@ -87,6 +87,34 @@ describe('SimpleList', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('passes the array without a row to onChange when that row is deleted', async () => {
+    const onChange = vi.fn<(value: ReactListItem[]) => void>();
+    const tags: ReactListItem[] = [...TAGS, { id: 'later', text: 'Later' }];
+    renderInApp(<SimpleList label="Tags" value={tags} onChange={onChange} />);
+
+    const laterRow = (await screen.findByText('Later')).closest('list-item');
+    const laterDeleteButton = laterRow?.querySelector('list-item-actions button');
+    if (laterDeleteButton == null) throw new Error('The "Later" row has no delete control.');
+    fireEvent.click(laterDeleteButton);
+
+    await waitFor(() => expect(onChange).toHaveBeenCalledTimes(1));
+    expect(onChange).toHaveBeenCalledWith([TAGS[0]]);
+  });
+
+  it('shows no delete control on its rows when deleting is turned off', async () => {
+    renderInApp(<SimpleList label="Tags" value={TAGS} allowDelete={false} />);
+    await screen.findByText('Urgent');
+    expect(document.querySelector('list-item-actions')).toBeNull();
+  });
+
+  it('does not call onChange just because its items were shown', async () => {
+    const onChange = vi.fn();
+    renderInApp(<SimpleList label="Tags" value={TAGS} onChange={onChange} />);
+    await screen.findByText('Urgent');
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 300)); });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('shows no Add button when adding is turned off', async () => {
     renderInApp(<SimpleList label="Tags" value={TAGS} allowAdd={false} />);
     await screen.findByText('Urgent');

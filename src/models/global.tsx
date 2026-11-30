@@ -50,8 +50,10 @@ export namespace ReactListItem {
 
   export function from(item: ListItemType): ReactListItem {
     if (isCommon.string(item)) return { id: item, text: item };
-    if (isCommon.record(item)) return { id: item.id, text: item.id };
-    return item;
+    // A list item already carries its own text (and possibly a label, icon, etc.), so it must be returned intact;
+    // only a bare record with an id and no text needs its id used as the text.
+    if (isCommon.string(item.text)) return item;
+    return { id: item.id, text: item.id };
   }
 
   export function is(item: unknown): item is ReactListItem {

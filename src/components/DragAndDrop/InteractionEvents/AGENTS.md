@@ -21,7 +21,7 @@ The event coordination layer between `Draggable` items and their parent `DropAre
 - `useInteractionEvents.ts` — the hook used by `DropArea`. Takes `data` and mouse event callbacks; returns a ref callback (`target`) to attach to a DOM element. Calls `captureMouseMoveEvents` and `captureMouseClickEvents` to wire up native DOM listeners. Detaches all listeners on unmount.
 - `useInteractionProvider.ts` — the hook used by `Draggable`. Reads `InteractionContext` and returns the callback for forwarding events to the parent provider chain.
 - `captureMouseMoveEvents.ts` — attaches `mousemove`, `mouseenter`, `mouseleave` listeners directly to a DOM element. Augments the native `MouseEvent` with `data` (from props) and `elementPctX`/`elementPctY` computed from `getBoundingClientRect`.
-- `captureMouseClickEvents.ts` — attaches `mousedown`, `mouseup` listeners to a DOM element. Augments the event with `data`.
+- `captureMouseClickEvents.ts` — attaches `mousedown`, `mouseup` listeners to `document.body`, forwarding only events whose pointer is over the target element. Augments the event with `data`. Registers one detach function that removes both listeners.
 - `InterationEventUtils.ts` — *(note: intentional typo in filename — `Interation` not `Interaction`)* — shared geometry helpers used by the capture functions.
 
 ## Architecture

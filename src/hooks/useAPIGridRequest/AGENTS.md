@@ -29,7 +29,7 @@ function useItems<T extends ListItemType>({
 | Property | Type | Description |
 |----------|------|-------------|
 | `items` | `(T \| DeferredPromise<T>)[]` | The currently visible slice of items. |
-| `isLoading` | `boolean` | Whether any async requests are still in flight. |
+| `isLoading` | `boolean` | Whether any requests are still awaiting a response. `false` as soon as every response has arrived, including when `onRequest` (or the static `items` path) responds synchronously. |
 | `total` | `number \| undefined` | Total number of items reported by the last response. |
 | `limit` | `number` | Current page size. |
 | `offset` | `number` | Current page start offset. |

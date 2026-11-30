@@ -35,6 +35,13 @@ describe('Autocomplete', () => {
     expect(getInput(container).value).toBe('Banana');
   });
 
+  it('shows the text of the value once the values it belongs to are provided', () => {
+    const { container, rerender } = render(<Autocomplete value="banana" />);
+    expect(getInput(container).value).toBe('');
+    rerender(<Autocomplete values={FRUITS} value="banana" />);
+    expect(getInput(container).value).toBe('Banana');
+  });
+
   it('shows the text of an item given as the value', () => {
     const { container } = render(<Autocomplete value={{ id: 'kiwi', text: 'Kiwi' }} />);
     expect(getInput(container).value).toBe('Kiwi');
@@ -147,6 +154,15 @@ describe('Autocomplete', () => {
     await openPopup();
     expect(onGetValues).toHaveBeenCalledWith('');
     expect(await screen.findByText('Cherry')).toBeInTheDocument();
+  });
+
+  it('keeps the typed search when the menu is opened', async () => {
+    const { container } = render(<Autocomplete values={FRUITS} overridePopup={SearchEcho} minSearchLength={10} />);
+    const input = getInput(container);
+    await typeInto(input, 'ban');
+    await openPopup();
+    expect(screen.getByTestId('popup-override')).toHaveTextContent('searching ban');
+    expect(input.value).toBe('ban');
   });
 
   it('renders the override popup instead of a menu', async () => {

@@ -1,6 +1,6 @@
 # PhoneNumber
 
-A text input for telephone numbers. It restricts keyboard input to digits and the characters `+`, `(`, `)`, `-`, and space, validates the format on blur, and shows a make-call button (opens `tel:`) by default. Maximum length is enforced at 15 characters.
+A text input for telephone numbers. It restricts keyboard input to digits and the characters `+`, `(`, `)`, `-`, and space, validates the format on blur, and shows a make-call button (opens `tel:` with the trimmed number) by default. Surrounding spaces do not make a number invalid. Clicking the make-call button does nothing while the value is empty or invalid. The value is checked when the button is clicked, so an invalid number is never dialled even before the field has been blurred and its error shown. Maximum length is enforced at 15 characters.
 
 ## Props
 

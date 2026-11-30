@@ -58,11 +58,12 @@ function allowDecimalsResult(allowDecimals: boolean | number | undefined, type: 
 
 function fixDecimals(value: number | undefined, type: Props['type'], allowDecimals: boolean | number | undefined): number | undefined {
   if (!is.number(value)) return value;
-  if (allowDecimals == null || allowDecimals === false) {
-    return Math.roundTo(value, (type === 'percent' ? 2 : 0));
-  } else if (is.number(allowDecimals)) {
-    return Math.roundTo(value, allowDecimals + (type === 'percent' ? 2 : 0));
-  }
+  // A percent going out is a fraction, so it keeps two more places than the percentage shown.
+  const percentPlaces = type === 'percent' ? 2 : 0;
+  if (allowDecimals == null || allowDecimals === false) return Math.roundTo(value, percentPlaces);
+  if (is.number(allowDecimals)) return Math.roundTo(value, allowDecimals + percentPlaces);
+  // allowDecimals === true: any number of decimal places is allowed, so the value passes through unrounded.
+  return value;
 }
 
 function convertValueComingIn(value: number | undefined, type: Props['type'], allowDecimals: boolean | number | undefined, isOptional: boolean): number | undefined {

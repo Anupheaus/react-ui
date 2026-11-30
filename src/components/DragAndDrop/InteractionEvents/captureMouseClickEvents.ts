@@ -11,5 +11,8 @@ export function captureMouseClickEvents(detachEvents: Set<() => void>, element: 
   };
   document.body.addEventListener('mouseup', wrappedHandler);
   document.body.addEventListener('mousedown', wrappedHandler);
-  detachEvents.add(() => document.body.removeEventListener('mouseup', wrappedHandler));
+  detachEvents.add(() => {
+    document.body.removeEventListener('mouseup', wrappedHandler);
+    document.body.removeEventListener('mousedown', wrappedHandler);
+  });
 }

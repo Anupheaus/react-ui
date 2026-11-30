@@ -47,7 +47,7 @@ function App() {
 
 ## Architecture
 
-- **`Fader`** registers its DOM element with the `FaderContext` via a `MutationObserver`. When the component unmounts it calls `fadeOut(id)` on the context.
+- **`Fader`** registers its DOM element with the `FaderContext` when it mounts and again on every content change, via a `MutationObserver` (child list, subtree and text-only `characterData` edits) attached once the element exists (the ref callback stores it in state). When the component unmounts it calls `fadeOut(id)` on the context.
 - **`FaderProvider`** keeps a map of live faders and a list of fading-out snapshots. On `fadeOut`, it captures the parent element's `innerHTML` and creates a `FadingOut` entry.
 - **`FadingOut`** renders the captured HTML into the original parent element via `createPortal`, plays the CSS fade-out animation, then removes itself after `fadeOutDuration` ms using `useTimeout`.
 

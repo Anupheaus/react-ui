@@ -53,7 +53,9 @@ export const PIN = createComponent('PIN', ({
     }
     const newValue = replace(value, length, index, replacement).trim();
     onChange?.(newValue);
-    if (index === length - 1 && newValue.length === length) onSubmit?.(newValue);
+    // Trimming only removes outer blanks, so a gap left in a middle digit has to be checked for separately.
+    const isComplete = newValue.length === length && !newValue.includes(' ');
+    if (index === length - 1 && isComplete) onSubmit?.(newValue);
   });
 
   const saveElement = useDelegatedBound((index: number) => (element: HTMLDivElement | null) => { elementsRef.current[index] = element; });

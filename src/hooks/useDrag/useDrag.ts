@@ -94,6 +94,8 @@ export function useDrag({ isEnabled = true, onDragStart, onDragEnd, onDragging }
     if (isEnabled) return;
     unhookFromElementRef.current();
     unhookFromDocumentRef.current();
+    // The abandoned drag never receives its mouseup, so reset here or the next drag would skip onDragStart.
+    hasDraggingStartedRef.current = false;
   }, [isEnabled]);
 
   return {

@@ -50,6 +50,10 @@ function RiskyComponent() {
 }
 ```
 
+## Gotchas
+
+- `ErrorIcon` imports `Icon` from `components/Icon/Icon` directly (a normal static import). Icon's import graph never reaches `src/errors`, so there is no cycle; do not switch it to the `components` barrel, which includes `Checkbox` and so imports `ErrorIcon` back.
+
 ---
 
 [← Back to root](../../AGENTS.md)

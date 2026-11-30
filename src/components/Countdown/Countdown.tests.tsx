@@ -67,6 +67,16 @@ describe('Countdown', () => {
       expect(getText(container)).toBe('26 hours and 5 minutes');
     });
 
+    it('uses the singular for one day', () => {
+      const { container } = render(<Countdown to={inFuture({ days: 1, hours: 2, minutes: 5 })} asReadable showDays />);
+      expect(getText(container)).toBe('1 day, 2 hours and 5 minutes');
+    });
+
+    it('shows whole seconds when part of a second is left over', () => {
+      const { container } = render(<Countdown to={inFuture({ minutes: 5, seconds: 1, milliseconds: 500 })} asReadable showSeconds />);
+      expect(getText(container)).toBe('5 minutes and 1 second');
+    });
+
     it('lists days, hours, minutes and seconds when all are shown', () => {
       const { container } = render(<Countdown to={inFuture({ days: 2, hours: 2, minutes: 5, seconds: 2 })} asReadable showDays showSeconds />);
       expect(getText(container)).toBe('2 days, 2 hours, 5 minutes and 2 seconds');

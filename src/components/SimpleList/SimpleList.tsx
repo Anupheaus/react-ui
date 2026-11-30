@@ -1,12 +1,11 @@
 import { List } from '../List';
 import { createComponent } from '../Component';
-import type { ReactListItem } from '../../models';
+import type { ListItemEvent, ReactListItem } from '../../models';
 import type { ComponentProps, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import { useMemo } from 'react';
 import { useSimpleListItemDialog } from './SimpleListItemDialog';
 import { useBound } from '../../hooks';
 import { is } from '@anupheaus/common';
-import type { InternalList } from '../InternalList';
 
 interface Props<T = void> extends Omit<ComponentProps<typeof List<T>>, 'items' | 'value' | 'onChange'> {
   value?: ReactListItem<T>[];
@@ -23,6 +22,7 @@ export const SimpleList = createComponent('SimpleList', function <T = void>({
   textFieldLabel,
   value,
   onChange,
+  onDelete,
   ...props
 }: Props<T>) {
   const items = useMemo(() => value ?? [], [value]);
@@ -35,23 +35,20 @@ export const SimpleList = createComponent('SimpleList', function <T = void>({
     onChange?.([...items, item as ReactListItem<T>]);
   });
 
-  // Bound so the memoised list props stay stable yet always call the latest onChange (it used to keep the first one).
-  const handleItemsChange = useBound(async (newValue: ReactListItem<T>[]) => {
-    if (onChange == null) return;
-    const [newItems] = await Promise.whenAllSettled(newValue.map(async item => await item));
-    onChange(newItems);
+  // Driven by the row's delete control, not List's onItemsChange: that reports the rows loaded so far (a window of the
+  // array, re-sent whenever value changes), so echoing it to onChange would truncate the value and loop on a controlled parent.
+  const deleteItem = useBound((event: ListItemEvent<T>) => {
+    const { id } = event;
+    onDelete?.(event);
+    onChange?.(items.filter(item => item.id !== id));
   });
-
-  const internalListProps = useMemo<Partial<ComponentProps<typeof InternalList<T>>>>(() => ({
-    onItemsChange: handleItemsChange,
-  }), [handleItemsChange]);
 
   return (
     <>
       <List
         {...props}
-        {...internalListProps}
         items={items}
+        onDelete={allowDelete ? deleteItem : onDelete}
         onAdd={is.function(props.onAdd) ? props.onAdd : (allowAdd ? addNewItem : undefined)}
       />
     </>

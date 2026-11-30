@@ -68,9 +68,11 @@ export const Autocomplete = createComponent('Autocomplete', ({
 }: Props) => {
   const { css, join } = useStyles();
   const [values, setValues] = useUpdatableState<ReactListItem[]>(() => providedValues ?? [], [providedValues]);
+  // Derived from the provided values, not the filtered `values` state: opening the dropdown filters that state, and
+  // re-deriving from it would wipe the text the user has typed.
   const [value, setValue] = useUpdatableState<string | undefined>(() => {
-    return is.string(providedValue) ? values?.findById(providedValue)?.text : is.listItem(providedValue) ? providedValue.text : undefined;
-  }, [providedValue, values]);
+    return is.string(providedValue) ? providedValues?.findById(providedValue)?.text : is.listItem(providedValue) ? providedValue.text : undefined;
+  }, [providedValue, providedValues]);
   const [selectionRange, setSelectionRange] = useState<SelectionRange>({ start: 0, end: 0 });
   const anchorRef = useRef<HTMLInputElement | null>(null);
   const { target: resizeTarget, width } = useOnResize({ observeWidthOnly: true });

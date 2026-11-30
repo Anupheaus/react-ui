@@ -50,6 +50,15 @@ describe('PIN', () => {
     expect(onSubmit).toHaveBeenCalledWith('1234');
   });
 
+  it('does not submit when the last digit is typed while an earlier digit is empty', () => {
+    const onChange = vi.fn();
+    const onSubmit = vi.fn();
+    const { container } = render(<PIN value="1" onChange={onChange} onSubmit={onSubmit} />);
+    fireEvent.keyUp(getInputs(container)[3], { key: '4' });
+    expect(onChange).toHaveBeenCalledWith('1  4');
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it('does not submit when a digit other than the last is typed', () => {
     const onSubmit = vi.fn();
     const { container } = render(<PIN value="1" onSubmit={onSubmit} />);

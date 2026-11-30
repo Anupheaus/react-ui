@@ -52,6 +52,8 @@ export type ListProps<T = void, V extends string | string[] = string | string[]>
   onChange?: V extends string[] ? (newValue: string[]) => void : (newValue: string) => void;
   /** Shown in the body when the list has no items — what it is for and what to do next. */
   emptyMessage?: ReactNode;
+  /** Called (debounced) with the rows loaded so far each time a load completes; a window of the items, not necessarily all of them. */
+  onItemsChange?(items: ReactListItem<T>[]): void;
 };
 
 const useStyles = createStyles(({ list }, { gap }) => ({
@@ -107,6 +109,7 @@ export const List = createComponent('List', function <T = void, V extends string
   onAdd,
   onRequest,
   onError,
+  onItemsChange,
   emptyMessage,
   items,
   ...props
@@ -151,6 +154,7 @@ export const List = createComponent('List', function <T = void, V extends string
 
   const handleItemsChanged = useBound((loadedItems: ReactListItem<T>[]) => {
     setHasItems(loadedItems.length > 0);
+    onItemsChange?.(loadedItems);
   });
 
   const changeSelectedItems = useBound((newSelectedItems: string[]) => {

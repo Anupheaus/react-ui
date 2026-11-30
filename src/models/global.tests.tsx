@@ -37,6 +37,16 @@ describe('ReactListItem.from', () => {
   it('makes a list item from a string, using it as the id and text', () => {
     expect(ReactListItem.from('apple')).toEqual({ id: 'apple', text: 'apple' });
   });
+
+  it('returns a list item as it is, keeping its text and label', () => {
+    const item: ReactListItem = { id: 'apple', text: 'Apple', label: <strong>Crisp apple</strong>, iconName: 'add' };
+    expect(ReactListItem.from(item)).toBe(item);
+  });
+
+  it('uses the id as the text for a record that has no text', () => {
+    const record = { id: 'apple' } as ReactListItem;
+    expect(ReactListItem.from(record)).toEqual({ id: 'apple', text: 'apple' });
+  });
 });
 
 describe('ReactListItem.is', () => {

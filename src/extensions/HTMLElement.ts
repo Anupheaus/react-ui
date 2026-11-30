@@ -84,9 +84,10 @@ class HTMLElementExtensions {
   public distanceTo(coordinates: Coordinates): number;
   public distanceTo(this: HTMLElement, coordinates: Coordinates): number {
     if (this.isUnderCoordinates(coordinates)) { return 0; }
-    const geometry = this.geometry();
-    const x = Math.min(Math.abs(coordinates.x - geometry.x), Math.abs(coordinates.x - (geometry.x + geometry.width)));
-    const y = Math.min(Math.abs(coordinates.y - geometry.y), Math.abs(coordinates.y - (geometry.y + geometry.height)));
+    const { x: left, y: top, width, height } = this.geometry();
+    // Each axis only contributes a gap when the point lies beyond the element on that axis; within its span the gap is zero.
+    const x = Math.max(left - coordinates.x, 0, coordinates.x - (left + width));
+    const y = Math.max(top - coordinates.y, 0, coordinates.y - (top + height));
     return Math.sqrt((x * x) + (y * y));
   }
 
@@ -126,8 +127,8 @@ class HTMLElementExtensions {
     if (options.excludingBorder) {
       top += borderTopWidth;
       left += borderLeftWidth;
-      width -= borderRightWidth;
-      height -= borderBottomWidth;
+      width -= (borderLeftWidth + borderRightWidth);
+      height -= (borderTopWidth + borderBottomWidth);
     }
 
     return {

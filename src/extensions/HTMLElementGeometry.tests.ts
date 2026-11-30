@@ -43,9 +43,13 @@ describe('HTMLElement.dimensions()', () => {
     expect(createBoxedElement().dimensions({ excludingMargin: true, excludingPadding: true })).toEqual({ top: 3, left: 3, width: 94, height: 44 });
   });
 
-  it('moves the origin inside the border when asked to exclude it', () => {
-    // Only the origin is checked: the width and height subtract one border, not both sides.
-    expect(createBoxedElement().dimensions({ excludingMargin: true, excludingBorder: true })).toMatchObject({ top: 2, left: 2 });
+  it('moves the origin inside the border and removes both sides of it when asked to exclude it', () => {
+    expect(createBoxedElement().dimensions({ excludingMargin: true, excludingBorder: true })).toEqual({ top: 2, left: 2, width: 96, height: 46 });
+  });
+
+  it('excludes the margin, border and padding together', () => {
+    expect(createBoxedElement().dimensions({ excludingMargin: true, excludingBorder: true, excludingPadding: true }))
+      .toEqual({ top: 5, left: 5, width: 90, height: 40 });
   });
 });
 
@@ -112,6 +116,16 @@ describe('HTMLElement.isUnderCoordinates() and distanceTo()', () => {
 
   it('measures straight across when the point is level with the element', () => {
     expect(createBoxedElement().distanceTo({ x: 0, y: 20 })).toBe(10);
+  });
+
+  it('ignores the vertical axis when the point is within the element\'s height', () => {
+    // y = 45 is midway down the element, so only the 5px gap to the left edge counts
+    expect(createBoxedElement().distanceTo({ x: 5, y: 45 })).toBe(5);
+  });
+
+  it('ignores the horizontal axis when the point is within the element\'s width', () => {
+    // x = 60 is midway across the element, so only the 6px gap below the bottom edge counts
+    expect(createBoxedElement().distanceTo({ x: 60, y: 76 })).toBe(6);
   });
 });
 

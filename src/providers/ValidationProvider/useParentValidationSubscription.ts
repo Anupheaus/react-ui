@@ -28,7 +28,8 @@ export function useParentValidationSubscription(errors: Records<ValidationRecord
       // when our errors change, update the parent context
       errors.onModified((records, reason) => {
         switch (reason) {
-          case 'add': parentContext.errors.upsert(records); break;
+          // upserting an existing error (e.g. a changed message) emits 'update', which must reach the parent too
+          case 'add': case 'update': parentContext.errors.upsert(records); break;
           case 'remove': parentContext.errors.remove(records); break;
           case 'clear': parentContext.errors.clear(); break;
         }

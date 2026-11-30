@@ -7,9 +7,9 @@ A non-virtualised list component for small, fully-known datasets. It wraps `List
 | Prop | Type | Required | Description |
 |------|------|----------|-------------|
 | `value` | `ReactListItem<T>[]` | No | The current list of items. Defaults to `[]`. |
-| `onChange` | `(value: ReactListItem<T>[]) => void` | No | Called with the updated item array after an add or delete. |
+| `onChange` | `(value: ReactListItem<T>[]) => void` | No | Called with the updated item array after an add (via the dialog) or a row delete. Not called on mount or when `value` changes. |
 | `allowAdd` | `boolean` | No | Show the Add button. Defaults to `true`. |
-| `allowDelete` | `boolean` | No | Show the delete control on each item. Defaults to `true`. |
+| `allowDelete` | `boolean` | No | Show the delete control on each row; deleting a row calls `onDelete` (if given) and then `onChange` with that row removed. Also shows the Delete button in the built-in dialog. Defaults to `true`. |
 | `textFieldLabel` | `ReactNode` | No | Label for the text field inside the built-in Add/Edit dialog. Defaults to `"Text"`. |
 | `onAdd` | `(event: MouseEvent<HTMLElement>) => PromiseMaybe<T \| void>` | No | Override the built-in add dialog with a custom handler. When provided, `allowAdd` is ignored for the dialog but the button is still shown. |
 | `label` | `ReactNode` | No | Field label (forwarded to `List`). |
@@ -31,7 +31,7 @@ const [items, setItems] = useState<ReactListItem[]>([]);
 />
 ```
 
-When the user clicks Add, a small dialog opens with a single text field. On save, the new item is appended to the array and `onChange` is called. When `allowDelete` is `true`, the dialog also shows a Delete button for existing items.
+When the user clicks Add, a small dialog opens with a single text field. On save, the new item is appended to the array and `onChange` is called. When `allowDelete` is `true`, each row shows a delete control; pressing it calls `onChange` with the row removed.
 
 ---
 
@@ -44,16 +44,16 @@ When the user clicks Add, a small dialog opens with a single text field. On save
 
 **Why SimpleList owns the item array.** `List` exposes `items` as a display prop and lets the consumer manage all mutations. `SimpleList` inverts this — it takes `value` + `onChange` and internally handles add/edit/delete through a dialog. This makes it a drop-in controlled field rather than a display component, consistent with how other form fields (Text, Chips, Radio) work in this library.
 
-**How the built-in add/edit/delete dialogs work.** `useSimpleListItemDialog` opens a `Dialog` with a single `Text` field for the item's `text` property. On save the dialog resolves with the updated `ReactListItem`; on delete it resolves with `null`. SimpleList appends new items to the array for add, or passes the result of `onItemsChange` (on the underlying `InternalList`) back through `onChange` for delete. Edit (clicking an existing item) is routed through `InternalList`'s change mechanism, not through `openSimpleListItemDialog` directly.
+**How the built-in add/edit/delete dialogs work.** `useSimpleListItemDialog` opens a `Dialog` with a single `Text` field for the item's `text` property. On save the dialog resolves with the updated `ReactListItem`; on delete it resolves with `null`. SimpleList appends new items to the array for add. Delete is handled by the row's delete control: SimpleList passes its own `onDelete` to `List` and calls `onChange` with `value` minus that row. SimpleList does not currently open the dialog to edit an existing row.
 
 **`onAdd` override.** When `onAdd` is provided it completely replaces the built-in dialog — `openSimpleListItemDialog` is never called. The button is still shown. `allowAdd` is only consulted when `onAdd` is absent.
 
 ## Ambiguities and gotchas
 
 - **Do not use SimpleList for large datasets.** There is no virtualisation. Rendering more than ~100 items at once will cause noticeable performance degradation.
-- **`allowDelete` only controls whether the Delete button appears inside the built-in dialog, not whether items can be removed programmatically.** It has no effect when `onAdd` is provided (the consumer's dialog is responsible for delete in that case).
+- **`allowDelete` controls the per-row delete control (and the Delete button in the built-in dialog), not whether items can be removed programmatically.** With `allowDelete={false}` a caller-supplied `onDelete` is passed straight through to `List`.
 - **`items`, `value` (on List), and `onChange` are stripped from the forwarded props.** SimpleList intercepts these and passes its own versions to `List`. Do not try to pass `items` directly — it will be overridden.
-- **`onItemsChange` on `InternalList` is wired internally.** SimpleList installs its own `onItemsChange` handler to bridge delete operations back through `onChange`. If you find yourself needing `onItemsChange` externally, use `List` directly instead.
+- **`onChange` is never driven by `onItemsChange`.** `List`'s `onItemsChange` reports only the rows loaded so far and fires again whenever `value` changes, so echoing it to `onChange` would truncate long values and loop with a controlled parent. A caller's own `onItemsChange` is forwarded to `List` unchanged.
 - **The dialog is modal and async.** `addNewItem` is async; if the user dismisses the dialog without saving, `openSimpleListItemDialog` resolves with `undefined` and `onChange` is not called. This is the expected no-op path.
 - **`textFieldLabel` only affects the built-in dialog.** It does nothing when `onAdd` is provided.
 

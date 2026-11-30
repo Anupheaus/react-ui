@@ -17,6 +17,17 @@ function Field({ name, value }: FieldProps) {
   return <div data-testid={`error-${name}`}>{error ?? ''}</div>;
 }
 
+interface MessageFieldProps {
+  message: string;
+}
+
+/** A field that is always invalid with the given message, so the message can change while the field stays invalid. */
+function MessageField({ message }: MessageFieldProps) {
+  const { validate } = useValidation();
+  validate(() => message);
+  return null;
+}
+
 interface FormProps {
   onApi(api: ValidationApi): void;
   sectionId?: string;
@@ -81,22 +92,57 @@ describe('ValidateSection', () => {
     expect(captured.current?.getErrors().map(({ message }) => message)).toEqual(['town is required']);
   });
 
-  // Only the section is checked: when a section and its fields unmount together, the fields' errors are currently left in the form.
-  it('withdraws the section from the invalid sections when it is unmounted', () => {
+  it('withdraws the section and its fields\' errors when the section is unmounted with its fields', () => {
     const { captured, onApi } = captureApi();
     function Toggle({ isShown }: { isShown: boolean }) {
       const api = useValidation();
       onApi(api);
       const { ValidateSection } = api;
       if (!isShown) return null;
-      return <ValidateSection id="address"><Field name="street" /></ValidateSection>;
+      return <ValidateSection id="address"><Field name="street" /><Field name="town" /></ValidateSection>;
     }
     const { rerender } = render(<Toggle isShown />);
     expect(captured.current?.getInvalidSections()).toEqual(['address']);
+    expect(captured.current?.getErrors()).toHaveLength(2);
 
     rerender(<Toggle isShown={false} />);
 
     expect(captured.current?.getInvalidSections()).toEqual([]);
+    expect(captured.current?.getErrors()).toEqual([]);
+    let isValid: boolean | undefined;
+    act(() => { isValid = captured.current?.isValid(); });
+    expect(isValid).toBe(true);
+  });
+
+  it('passes a changed error message for a field that stays invalid up to the form', () => {
+    const { captured, onApi } = captureApi();
+    const { rerender } = render(<Form onApi={onApi} sectionId="address"><MessageField message="street is required" /></Form>);
+    expect(captured.current?.getErrors().map(({ message }) => message)).toEqual(['street is required']);
+
+    rerender(<Form onApi={onApi} sectionId="address"><MessageField message="street is too short" /></Form>);
+
+    expect(captured.current?.getErrors().map(({ message }) => message)).toEqual(['street is too short']);
+  });
+
+  it('passes a changed error message through a nested form to the outer form', () => {
+    const outer = captureApi();
+    const inner = captureApi();
+    function Nested({ message }: MessageFieldProps) {
+      return (
+        <Form onApi={outer.onApi} sectionId="outer">
+          <Form onApi={inner.onApi} sectionId="inner">
+            <MessageField message={message} />
+          </Form>
+        </Form>
+      );
+    }
+    const { rerender } = render(<Nested message="street is required" />);
+    expect(outer.captured.current?.getErrors().map(({ message }) => message)).toEqual(['street is required']);
+
+    rerender(<Nested message="street is too short" />);
+
+    expect(inner.captured.current?.getErrors().map(({ message }) => message)).toEqual(['street is too short']);
+    expect(outer.captured.current?.getErrors().map(({ message }) => message)).toEqual(['street is too short']);
   });
 
   it('keeps the outer form up to date as a nested field becomes invalid and valid again', () => {

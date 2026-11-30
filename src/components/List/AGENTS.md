@@ -35,6 +35,7 @@ A higher-level virtualised list component that wraps `InternalList` inside a `Fi
 | `footerContent` | `ReactNode` | No | Extra controls at the start of the footer, after the Add button — for example a switch that narrows the list. Shows the footer. |
 | `emptyMessage` | `ReactNode` | No | Shown centred in the body when the list has no items — what it is for and what to do next. |
 | `onDelete` | `(event: ListItemEvent<T>) => void` | No | Called when an item's delete button is activated. |
+| `onItemsChange` | `(items: ReactListItem<T>[]) => void` | No | Called (debounced) with the rows loaded so far each time a load completes — a window of the items, not necessarily all of them, and re-sent when `items` changes. List also uses these internally for its required-validation state. |
 | `adornments` | `ReactNode` | No | Extra controls rendered in the top-right corner of the field container. |
 | `stickyHeader` | `ReactNode` | No | Content placed in the sticky header above the scrollable area (hides on scroll down). |
 | `width` | `string \| number` | No | Width of the field container. |
