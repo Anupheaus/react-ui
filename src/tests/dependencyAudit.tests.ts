@@ -36,7 +36,8 @@ const highAdvisoryOverrides = {
   'source-map-js@>=1.0.0 <1.2.2': '1.2.2',
   'vite@<=6.4.2': '6.4.4',
   'webpack-dev-middleware@<7.4.6': '7.4.6',
-  'ws@>=8.0.0 <8.21.0': '8.21.0',
+  'ws@>=8.0.0 <8.23.0': '8.23.1',
+  'cross-spawn@>=7.0.0 <7.1.0': '7.1.2',
 };
 
 describe('dependency audit remediation', () => {
