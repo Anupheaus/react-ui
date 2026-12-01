@@ -9,6 +9,10 @@ export interface UpsertTabProps {
   label: ReactNode;
   /** Optional icon shown alongside (navigation variant: above) the label in the tab button. */
   icon?: ReactNode;
+  /** Overrides the tab button's background colour. */
+  backgroundColor?: string;
+  /** Overrides the tab button's text colour. */
+  textColor?: string;
   testId?: string;
   children: ReactNode;
   noPadding?: boolean;

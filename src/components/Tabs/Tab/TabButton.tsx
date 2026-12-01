@@ -92,6 +92,8 @@ const useStyles = createStyles(({ tabs: { button } = {}, buttons: { default: { n
 interface Props {
   label: ReactNode;
   icon?: ReactNode;
+  backgroundColor?: string;
+  textColor?: string;
   state: DistributedState<number>;
   tabIndex: number;
   testId?: string;
@@ -102,6 +104,8 @@ interface Props {
 export const TabButton = createComponent('TabButton', ({
   label,
   icon,
+  backgroundColor,
+  textColor,
   state,
   tabIndex,
   testId,
@@ -110,19 +114,19 @@ export const TabButton = createComponent('TabButton', ({
 }: Props) => {
   const { css, join, alterTheme } = useStyles();
   const { get, set, onChange } = useDistributedState(state);
-  const [isFocused, setIsFocused] = useState(get() === tabIndex);
+  // The selected index is held rather than a flag: a tab added or removed before this one changes its own index.
+  const [selectedIndex, setSelectedIndex] = useState(() => get());
+  const isFocused = selectedIndex === tabIndex;
 
-  onChange(newIndex => {
-    if (newIndex !== tabIndex && isFocused) setIsFocused(false);
-    if (newIndex === tabIndex && !isFocused) setIsFocused(true);
-  });
+  onChange(setSelectedIndex);
 
   const selectTab = useBound(() => set(tabIndex));
 
   const buttonTheme = alterTheme(currentTheme => {
     const mergeWith = (style: Partial<typeof currentTheme.buttons.hover.normal>): Partial<typeof currentTheme.buttons.hover.normal> => ({
       ...style,
-      backgroundColor: 'transparent',
+      backgroundColor: backgroundColor ?? 'transparent',
+      ...(textColor != null ? { textColor } : {}),
     });
     return {
       buttons: {

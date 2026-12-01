@@ -39,6 +39,8 @@ function MyComponent() {
 | `label` | `ReactNode` | No | Label shown in the tab button bar |
 | `icon` | `ReactNode` | No | Icon for the tab button. In the `navigation` variant it is shown above the label |
 | `className` | `string` | No | Additional CSS class applied to the tab content area |
+| `backgroundColor` | `string` | No | Overrides the tab button's background colour (transparent by default), for tabs whose colour carries meaning. Hovering darkens it; the active underline is unchanged |
+| `textColor` | `string` | No | Overrides the tab button's text colour, so it stays readable on `backgroundColor` |
 | `ordinalPosition` | `number` | No | Override the display order of this tab |
 | `testId` | `string` | No | Test ID forwarded to the tab button |
 | `noPadding` | `boolean` | No | Remove default content padding |

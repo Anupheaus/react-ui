@@ -263,4 +263,27 @@ describe('useTabs', () => {
       expect(scrollTo).not.toHaveBeenCalled();
     });
   });
+
+  describe('tab colours', () => {
+    function ColouredTabs({ backgroundColor }: { backgroundColor: string }) {
+      const { Tabs, Tab } = useTabs();
+      return (
+        <Tabs>
+          <Tab label="Coloured" testId="coloured" backgroundColor={backgroundColor} textColor="rgb(1, 2, 3)">Content A</Tab>
+          <Tab label="Plain" testId="plain">Content B</Tab>
+        </Tabs>
+      );
+    }
+
+    it('paints only the tab that was given colours, and follows a change of colour', async () => {
+      const { getByTestId, rerender } = render(<ColouredTabs backgroundColor="rgb(10, 20, 30)" />);
+
+      await waitFor(() => expect(getComputedStyle(getByTestId('coloured')).backgroundColor).toBe('rgb(10, 20, 30)'));
+      expect(getComputedStyle(getByTestId('coloured')).color).toBe('rgb(1, 2, 3)');
+      expect(getComputedStyle(getByTestId('plain')).backgroundColor).not.toBe('rgb(10, 20, 30)');
+
+      rerender(<ColouredTabs backgroundColor="rgb(40, 50, 60)" />);
+      await waitFor(() => expect(getComputedStyle(getByTestId('coloured')).backgroundColor).toBe('rgb(40, 50, 60)'));
+    });
+  });
 });

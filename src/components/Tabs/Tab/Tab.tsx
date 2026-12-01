@@ -11,6 +11,10 @@ export interface TabProps extends Pick<FlexProps, 'isVertical' | 'alignCentrally
   label?: ReactNode;
   /** Optional icon for the tab button. In the `navigation` variant it is shown above the label. */
   icon?: ReactNode;
+  /** Overrides the tab button's background colour (transparent by default) — for tabs whose colour carries meaning. */
+  backgroundColor?: string;
+  /** Overrides the tab button's text colour, so it stays readable on `backgroundColor`. */
+  textColor?: string;
   ordinalPosition?: number;
   children: ReactNode;
   testId?: string;
@@ -39,6 +43,8 @@ export const TabComponent = createComponent('Tab', ({
   className,
   label,
   icon,
+  backgroundColor,
+  textColor,
   ordinalPosition,
   children,
   testId,
@@ -57,6 +63,8 @@ export const TabComponent = createComponent('Tab', ({
       id,
       label,
       icon,
+      backgroundColor,
+      textColor,
       ordinalPosition,
       className,
       testId,
@@ -67,7 +75,7 @@ export const TabComponent = createComponent('Tab', ({
       contentProps,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- contentProps is a fresh rest object every render (listing it would re-upsert every render); children changes on most renders anyway
-  }, [children, label, icon, className, disableScroller, lazy]);
+  }, [children, label, icon, backgroundColor, textColor, ordinalPosition, testId, className, disableScroller, lazy]);
 
   useEffect(() => () => {
     removeTab(id);
