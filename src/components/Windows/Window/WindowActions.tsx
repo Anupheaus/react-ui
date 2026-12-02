@@ -36,7 +36,7 @@ export const WindowActions = createComponent('WindowActions', ({
       showError('There are validation errors in this window that must be fixed before saving.');
       return;
     }
-    onSave?.();
+    return onSave?.();
   });
 
   return (

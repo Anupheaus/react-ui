@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { PromiseMaybe } from '@anupheaus/common';
 import { useContext } from 'react';
 import { ThemeProvider, createStyles } from '../../theme';
 import { createComponent } from '../Component';
@@ -31,6 +32,10 @@ const useStyles = createStyles({
 export interface ActionsToolbarProps {
   className?: string;
   saveLabel?: ReactNode;
+  /** The Save button's `busyLabel`, `successLabel` and `failedLabel`: `onSave` must return its promise for them to show. */
+  saveBusyLabel?: ReactNode;
+  saveSuccessLabel?: ReactNode;
+  saveFailedLabel?: ReactNode;
   saveClassName?: string;
   cancelLabel?: string;
   cancelDialogTitle?: string;
@@ -44,7 +49,7 @@ export interface ActionsToolbarProps {
   isSaveReadOnly?: boolean;
   isCancelReadOnly?: boolean;
   isDeleteReadOnly?: boolean;
-  onSave?(): void;
+  onSave?(): PromiseMaybe<unknown>;
   onCancel?(): void;
   onDelete?(): void;
   children?: ReactNode;
@@ -54,6 +59,9 @@ export const ActionsToolbar = createComponent('ActionsToolbar', ({
   className,
   saveLabel = 'Save',
   saveClassName,
+  saveBusyLabel,
+  saveSuccessLabel,
+  saveFailedLabel,
   cancelLabel = 'Cancel',
   cancelDialogTitle = 'Are you sure?',
   cancelDialogMessage,
@@ -99,12 +107,10 @@ export const ActionsToolbar = createComponent('ActionsToolbar', ({
     }
   });
 
-  const save = useBound(async () => {
-    if (onSave) {
-      onSave();
-    } else if (isInForm) {
-      await saveForm();
-    }
+  // Not async: a save that returns no promise must stay that way, so the button does not report an outcome for it
+  const save = useBound(() => {
+    if (onSave) return onSave();
+    if (isInForm) return saveForm();
   });
 
   const deleteButtonTheme = alterTheme(({ buttons }) => ({
@@ -143,7 +149,9 @@ export const ActionsToolbar = createComponent('ActionsToolbar', ({
         )}
         {showSaveButton && (
           <UIState isReadOnly={isSaveReadOnly}>
-            <Button onSelect={save} className={join(css.saveButton, saveClassName)}>{saveLabel}</Button>
+            <Button onSelect={save} className={join(css.saveButton, saveClassName)} busyLabel={saveBusyLabel} successLabel={saveSuccessLabel} failedLabel={saveFailedLabel}>
+              {saveLabel}
+            </Button>
           </UIState>
         )}
         {children}

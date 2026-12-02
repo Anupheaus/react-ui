@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import { expect, fn } from 'storybook/test';
 import { Button } from './Button';
+import { ButtonActionGallery } from './ButtonActionGallery';
 import { createStorybookComponentStates } from '../../Storybook/createStorybookComponentStates';
 import { Icon } from '../Icon';
 import { UIState } from '../../providers/UIStateProvider';
@@ -151,6 +152,34 @@ export const UIStatesAsHoverVariantWithIconOnly: Story = createStorybookComponen
 );
 UIStatesAsHoverVariantWithIconOnly.name = 'UI States as Hover Variant with Icon Only';
 UIStatesAsHoverVariantWithIconOnly.play = waitForStoryReady;
+
+const succeedLater = () => new Promise<void>(resolve => setTimeout(resolve, 3_000));
+const failLater = () => new Promise<void>((_resolve, reject) => setTimeout(() => reject(new Error('Refused')), 2_000));
+
+const ACTION_LABEL_SETS = [
+  { title: 'No labels' },
+  { title: 'Busy label only', busyLabel: 'Sending...' },
+  { title: 'Success and failed labels', successLabel: 'Sent', failedLabel: 'Not sent' },
+  { title: 'Busy, success and failed labels', busyLabel: 'Sending...', successLabel: 'Sent', failedLabel: 'Not sent' },
+];
+
+export const ActionStates: Story = {
+  render: () => (
+    <>
+      <ButtonActionGallery
+        description="Succeeds: click any button, it is busy for 3 seconds, then turns green."
+        labelSets={ACTION_LABEL_SETS}
+        onSelect={succeedLater}
+      />
+      <ButtonActionGallery
+        description="Fails: click any button, it is busy for 2 seconds, then turns red."
+        labelSets={ACTION_LABEL_SETS}
+        onSelect={failLater}
+      />
+    </>
+  ),
+};
+ActionStates.name = 'Busy, success and failed';
 
 const HELD_VARIANTS: NonNullable<ComponentProps<typeof Button>['variant']>[] = ['default', 'bordered', 'hover'];
 const TRANSPARENT = /^(transparent|rgba\(0, 0, 0, 0\))$/;

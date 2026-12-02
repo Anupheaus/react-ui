@@ -1,6 +1,6 @@
 # AnimatingBorder
 
-An absolutely-positioned decorative border that rotates a conic gradient around its edges in a continuous loop, creating a "scanning" highlight effect. Place it as a child of a `position: relative` element.
+An absolutely-positioned busy border: a comet (a solid, softly glowing core inside a fainter halo that reaches further ahead than behind) travels at constant speed around the edge of its parent, over a faint track. It is drawn in the parent's text colour (`currentColor`) with 6px corners; override `& rect { rx }` through `className` to match other corners. Used by `Button` while its action runs and by `Skeleton useAnimatedBorder`. Place it as a child of a `position: relative` element.
 
 ## Props
 

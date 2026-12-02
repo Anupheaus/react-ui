@@ -112,3 +112,26 @@ describe('ActionsToolbar', () => {
     vi.restoreAllMocks();
   });
 });
+
+describe('ActionsToolbar save labels', () => {
+  it('shows the busy label while the save runs, then the success label', async () => {
+    let finish: () => void = () => undefined;
+    const onSave = () => new Promise<void>(resolve => { finish = resolve; });
+    render(<ActionsToolbar onSave={onSave} saveBusyLabel="Saving" saveSuccessLabel="Saved" />);
+
+    fireEvent.click(button('Save'));
+    expect(button('Saving')).toBeInTheDocument();
+    finish();
+
+    await waitFor(() => expect(button('Saved')).toBeInTheDocument());
+  });
+
+  it('reports no outcome for a save that returns no promise', () => {
+    render(<ActionsToolbar onSave={vi.fn()} saveSuccessLabel="Saved" />);
+
+    fireEvent.click(button('Save'));
+
+    expect(button('Save')).not.toHaveAttribute('data-flash');
+    expect(button('Save')).not.toHaveAttribute('aria-busy');
+  });
+});

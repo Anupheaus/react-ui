@@ -1,7 +1,7 @@
 import { createComponent } from '../Component';
 import { useRipple } from '../Ripple';
 import { NoSkeletons, Skeleton } from '../Skeleton';
-import { useBound, useForceUpdate } from '../../hooks';
+import { useBound, useForceUpdate, useOnUnmount } from '../../hooks';
 import { useDOMRef } from '../../hooks/useDOMRef';
 import { createStyles } from '../../theme';
 import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode, Ref } from 'react';
@@ -11,6 +11,9 @@ import type { PromiseMaybe } from '@anupheaus/common';
 import { is } from '@anupheaus/common';
 import { Icon } from '../Icon';
 import { useUIState } from '../../providers';
+import { AnimatingBorder } from '../AnimatingBorder';
+import { ButtonLabel } from './ButtonLabel';
+import { ButtonOutcome } from './ButtonOutcome';
 
 export interface ButtonProps {
   className?: string;
@@ -21,6 +24,12 @@ export interface ButtonProps {
   style?: CSSProperties;
   iconOnly?: boolean;
   children?: ReactNode;
+  /** Shown in place of the label while the button's own action runs. Icons stay, and the button is sized for both labels. */
+  busyLabel?: ReactNode;
+  /** Shown with the success colour once the action resolves. Without it the busy label stays up instead. */
+  successLabel?: ReactNode;
+  /** Shown with the failure colour once the action rejects. Without it the busy label stays up instead. */
+  failedLabel?: ReactNode;
   testId?: string;
   'aria-label'?: string;
   /** Names the button from other elements on the page, such as a drop-down's label, instead of from its own (empty) content. */
@@ -29,8 +38,15 @@ export interface ButtonProps {
   'aria-haspopup'?: boolean | 'listbox';
   'aria-invalid'?: boolean;
   onClick?(event: MouseEvent): PromiseMaybe<unknown>;
-  onSelect?(event: MouseEvent | KeyboardEvent): PromiseMaybe<void>;
+  onSelect?(event: MouseEvent | KeyboardEvent): PromiseMaybe<unknown>;
 }
+
+/** How long a button keeps its outcome colour before going back to its own. */
+const FLASH_DURATION_MS = 1_800;
+const SUCCESS_BACKGROUND_COLOR = '#c8f2c4';
+const ERROR_BACKGROUND_COLOR = '#f9caca';
+
+type ButtonFlashOutcome = 'success' | 'error';
 
 const useStyles = createStyles(({ text, buttons: { default: defaultButton, bordered, hover }, pseudoClasses }, { applyTransition }) => {
 
@@ -113,6 +129,29 @@ const useStyles = createStyles(({ text, buttons: { default: defaultButton, borde
         },
       },
 
+      // The busy border stands in for the button's own outline
+      '&[aria-busy="true"]': {
+        boxShadow: 'none !important',
+        // Lets the border's glow spill outside the button
+        overflow: 'visible !important',
+      },
+
+      // The outcome colour fades away at the same pace as the busy label fades back
+      '&.has-flashed': {
+        transitionDuration: '500ms',
+      },
+
+      // The outcome of an action replaces the background, whatever the variant or state would otherwise paint
+      '&[data-flash]': {
+        backgroundImage: 'none !important',
+      },
+      '&[data-flash="success"]': {
+        backgroundColor: `${SUCCESS_BACKGROUND_COLOR} !important`,
+      },
+      '&[data-flash="error"]': {
+        backgroundColor: `${ERROR_BACKGROUND_COLOR} !important`,
+      },
+
       '&.left-align': {
         justifyContent: 'flex-start',
       },
@@ -189,6 +228,21 @@ const useStyles = createStyles(({ text, buttons: { default: defaultButton, borde
       },
     },
 
+    // The border follows the button's own corners
+    busyBorder: {
+      '& rect': {
+        rx: defaultButton.normal.borderRadius ?? 4,
+      },
+      '.is-icon-only & rect': {
+        rx: '50%',
+      },
+    },
+
+    // The ripple clips itself, because the button stops clipping while busy
+    rippleContainer: {
+      borderRadius: 'inherit',
+    },
+
     ripple: {
       '&.variant-default': {
         backgroundColor: defaultButton.normal.rippleColor,
@@ -208,6 +262,9 @@ const useStyles = createStyles(({ text, buttons: { default: defaultButton, borde
 export const Button = createComponent('Button', ({
   className,
   children = null,
+  busyLabel,
+  successLabel,
+  failedLabel,
   variant = 'default',
   align = 'middle',
   ref,
@@ -228,23 +285,45 @@ export const Button = createComponent('Button', ({
   if (size == null) size = isCompact ? 'small' : 'default';
   const { css, join } = useStyles();
   const { Ripple, rippleTarget } = useRipple();
-  const useAnimatedBorderEffectRef = useRef(false);
+  const isBusyRef = useRef(false);
+  const hasStateLabels = busyLabel != null || successLabel != null || failedLabel != null;
   const internalRef = useDOMRef([ref, rippleTarget]);
   const update = useForceUpdate();
+  const flashRef = useRef<ButtonFlashOutcome>(undefined);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hasFlashedRef = useRef(false);
+
+  const clearFlash = () => {
+    clearTimeout(flashTimerRef.current);
+    flashRef.current = undefined;
+  };
+
+  useOnUnmount(clearFlash);
 
   const handleClick = useBound(async (event: MouseEvent) => {
     event.stopPropagation();
-    if (isLoading || isReadOnly || useAnimatedBorderEffectRef.current) return;
+    if (isLoading || isReadOnly || isBusyRef.current) return;
     const clickResult = onClick?.(event);
     const selectResult = onSelect?.(event);
     if (!is.promise(clickResult) && !is.promise(selectResult)) return;
-    useAnimatedBorderEffectRef.current = true;
+    clearFlash();
+    isBusyRef.current = true;
     update();
+    let outcome: ButtonFlashOutcome | undefined = 'error';
     try {
-      await Promise.all([clickResult, selectResult]);
+      const results: unknown[] = await Promise.all([clickResult, selectResult]);
+      if (!results.includes(ButtonOutcome.failed)) outcome = results.includes(ButtonOutcome.none) ? undefined : 'success';
     } finally {
       // Released whether the action finished or failed, so a rejected action never leaves the button held for good
-      useAnimatedBorderEffectRef.current = false;
+      isBusyRef.current = false;
+      flashRef.current = outcome;
+      if (outcome != null) {
+        hasFlashedRef.current = true;
+        flashTimerRef.current = setTimeout(() => {
+          clearFlash();
+          update();
+        }, FLASH_DURATION_MS);
+      }
       update();
     }
   });
@@ -257,9 +336,10 @@ export const Button = createComponent('Button', ({
       className={join(
         css.button,
         isReadOnly && 'is-read-only',
+        hasFlashedRef.current && 'has-flashed',
         isIconOnly && 'is-icon-only',
         `${align}-align`,
-        isLoading && !useAnimatedBorderEffectRef.current && 'is-loading',
+        isLoading && !isBusyRef.current && 'is-loading',
         css[`size_variant_${size}`],
         css[`variant_${variant}`],
         className,
@@ -273,13 +353,19 @@ export const Button = createComponent('Button', ({
       aria-haspopup={ariaHasPopup}
       aria-invalid={ariaInvalid}
       // Held while it works: announced as disabled but still focusable (never the native `disabled`, which drops focus)
-      aria-disabled={isLoading || useAnimatedBorderEffectRef.current ? true : undefined}
+      aria-disabled={isLoading || isBusyRef.current ? true : undefined}
+      aria-busy={isBusyRef.current ? true : undefined}
+      data-flash={flashRef.current}
     >
-      <Ripple className={join(css.ripple, `variant-${variant}`)} isDisabled={isReadOnly || isLoading} />
+      <Ripple stayWithinContainer containerClassName={css.rippleContainer} className={join(css.ripple, `variant-${variant}`)} isDisabled={isReadOnly || isLoading} />
       <NoSkeletons>
-        {children}
+        {!hasStateLabels || isIconOnly ? children : (
+          <ButtonLabel busyLabel={busyLabel} successLabel={successLabel} failedLabel={failedLabel} isBusy={isBusyRef.current} outcome={flashRef.current}>
+            {children}
+          </ButtonLabel>
+        )}
       </NoSkeletons>
-      <Skeleton useAnimatedBorder={useAnimatedBorderEffectRef.current} />
+      {isBusyRef.current ? <AnimatingBorder className={css.busyBorder} /> : <Skeleton />}
     </Tag>
   );
 });

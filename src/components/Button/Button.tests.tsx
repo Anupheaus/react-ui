@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { UIState } from '../../providers/UIStateProvider';
 import { Button } from './Button';
+import { ButtonOutcome } from './ButtonOutcome';
 
 // A button that is held while it works (its UI state is loading) must stay findable: read by its name as disabled
 // (aria-disabled, never the native attribute, which removes focus), still in the tab order, and pressing it does nothing.
@@ -124,6 +125,21 @@ describe('Button held: rejected action and look', () => {
     }
   });
 
+  it('shows the comet border and aria-busy only while its own asynchronous action runs', async () => {
+    let finish: () => void = () => undefined;
+    const onSelect = vi.fn(() => new Promise<void>(resolve => { finish = resolve; }));
+    render(<Host onSelect={onSelect} />);
+    const cometBorder = () => sendButton().querySelector('animating-border');
+    expect(cometBorder()).toBeNull();
+    expect(sendButton()).not.toHaveAttribute('aria-busy');
+    await act(async () => { fireEvent.click(sendButton()); });
+    expect(cometBorder()).not.toBeNull();
+    expect(sendButton()).toHaveAttribute('aria-busy', 'true');
+    await act(async () => { finish(); });
+    expect(cometBorder()).toBeNull();
+    expect(sendButton()).not.toHaveAttribute('aria-busy');
+  });
+
   it('draws no face of its own under the skeleton: every background and border rule for a loading button is !important', () => {
     render(<Host onSelect={() => undefined} isHeld />);
     const button = sendButton();
@@ -136,5 +152,153 @@ describe('Button held: rejected action and look', () => {
     for (const property of ['background-color', 'background-image', 'box-shadow', 'color']) {
       expect(loadingRule, `${property} is !important`).toMatch(new RegExp(`(^|[ {;])${property}: [^;]*!important`));
     }
+  });
+});
+
+describe('Button busy label', () => {
+  const layer = (text: string) => screen.getByText(text).closest('[data-label-layer]');
+
+  it('swaps to the busy label while its action runs, keeping both labels and the icon in place', async () => {
+    let finish: () => void = () => undefined;
+    const onSelect = () => new Promise<void>(resolve => { finish = resolve; });
+    render(<Button onSelect={onSelect} busyLabel="Sending..."><><span data-testid="lead">*</span>Send</></Button>);
+    const button = screen.getByRole('button');
+    // Both labels are always rendered, so the button is sized for the longer of the two
+    expect(layer('Send')).not.toHaveAttribute('aria-hidden');
+    expect(layer('Sending...')).toHaveAttribute('aria-hidden', 'true');
+    await act(async () => { fireEvent.click(button); });
+    expect(layer('Send')).toHaveAttribute('aria-hidden', 'true');
+    expect(layer('Sending...')).not.toHaveAttribute('aria-hidden');
+    expect(screen.getByTestId('lead')).toBeInTheDocument();
+    await act(async () => { finish(); });
+    // It stays up while the outcome colour shows; the test below covers it going back
+    expect(layer('Sending...')).not.toHaveAttribute('aria-hidden');
+  });
+
+  it('adds no label layers when there is no busy label', () => {
+    render(<Button>Send</Button>);
+    expect(screen.getByRole('button').querySelector('[data-label-layer]')).toBeNull();
+  });
+});
+
+describe('Button outcome flash', () => {
+  const flash = () => screen.getByRole('button').getAttribute('data-flash');
+
+  it('flashes success when its action resolves, then removes the flash', async () => {
+    vi.useFakeTimers();
+    try {
+      render(<Button onSelect={() => Promise.resolve()}>Send</Button>);
+      expect(flash()).toBeNull();
+      await act(async () => { fireEvent.click(screen.getByRole('button')); });
+      expect(flash()).toBe('success');
+      await act(async () => { vi.advanceTimersByTime(1_500); });
+      expect(flash()).toBe('success');
+      await act(async () => { vi.advanceTimersByTime(500); });
+      expect(flash()).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('flashes error when its action rejects, and still lets the rejection reach the host', async () => {
+    const runnerListeners = process.listeners('unhandledRejection');
+    process.removeAllListeners('unhandledRejection');
+    const unhandled = vi.fn();
+    process.on('unhandledRejection', unhandled);
+    try {
+      render(<Button onSelect={() => Promise.reject(new Error('refused'))}>Send</Button>);
+      await act(async () => { fireEvent.click(screen.getByRole('button')); });
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+      expect(flash()).toBe('error');
+      expect(unhandled).toHaveBeenCalledTimes(1);
+    } finally {
+      process.removeAllListeners('unhandledRejection');
+      runnerListeners.forEach(listener => process.on('unhandledRejection', listener));
+    }
+  });
+
+  it('does not flash for an action that returns no promise', () => {
+    render(<Button onSelect={() => undefined}>Send</Button>);
+    fireEvent.click(screen.getByRole('button'));
+    expect(flash()).toBeNull();
+  });
+});
+
+describe('Button busy label after the action', () => {
+  it('keeps the busy label while the outcome colour shows, and drops both together', async () => {
+    vi.useFakeTimers();
+    try {
+      render(<Button onSelect={() => Promise.resolve()} busyLabel="Sending...">Send</Button>);
+      const button = screen.getByRole('button');
+      const busyLayer = () => screen.getByText('Sending...').closest('[data-label-layer]');
+      await act(async () => { fireEvent.click(button); });
+      expect(button).toHaveAttribute('data-flash', 'success');
+      expect(busyLayer()).not.toHaveAttribute('aria-hidden');
+      await act(async () => { vi.advanceTimersByTime(2_000); });
+      expect(button).not.toHaveAttribute('data-flash');
+      expect(busyLayer()).toHaveAttribute('aria-hidden', 'true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
+describe('Button success and failed labels', () => {
+  const isShown = (text: string) => !screen.getByText(text).closest('[data-label-layer]')?.hasAttribute('aria-hidden');
+
+  it('shows the success label with the outcome colour, then goes back to the normal label', async () => {
+    vi.useFakeTimers();
+    try {
+      render(<Button onSelect={() => Promise.resolve()} busyLabel="Sending..." successLabel="Sent" failedLabel="Not sent">Send</Button>);
+      await act(async () => { fireEvent.click(screen.getByRole('button')); });
+      expect(isShown('Sent')).toBe(true);
+      expect(isShown('Sending...')).toBe(false);
+      expect(isShown('Not sent')).toBe(false);
+      await act(async () => { vi.advanceTimersByTime(2_000); });
+      expect(isShown('Send')).toBe(true);
+      expect(isShown('Sent')).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shows the failed label when the action rejects, even with no busy label', async () => {
+    const runnerListeners = process.listeners('unhandledRejection');
+    process.removeAllListeners('unhandledRejection');
+    process.on('unhandledRejection', () => undefined);
+    try {
+      render(<Button onSelect={() => Promise.reject(new Error('refused'))} failedLabel="Not sent">Send</Button>);
+      await act(async () => { fireEvent.click(screen.getByRole('button')); });
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 10)); });
+      expect(isShown('Not sent')).toBe(true);
+      expect(isShown('Send')).toBe(false);
+    } finally {
+      process.removeAllListeners('unhandledRejection');
+      runnerListeners.forEach(listener => process.on('unhandledRejection', listener));
+    }
+  });
+});
+
+describe('ButtonOutcome', () => {
+  const failing = () => Promise.resolve(ButtonOutcome.failed);
+  const doingNothing = () => Promise.resolve(ButtonOutcome.none);
+
+  it('flashes as failed when the handler resolves ButtonOutcome.failed', async () => {
+    render(<Button onSelect={failing} failedLabel="Not sent">Send</Button>);
+
+    fireEvent.click(screen.getByRole('button'));
+
+    await waitFor(() => expect(screen.getByRole('button')).toHaveAttribute('data-flash', 'error'));
+    expect(screen.getByRole('button', { name: 'Not sent' })).toBeInTheDocument();
+  });
+
+  it('does not flash when the handler resolves ButtonOutcome.none', async () => {
+    render(<Button onSelect={doingNothing} successLabel="Sent">Send</Button>);
+
+    fireEvent.click(screen.getByRole('button'));
+
+    await waitFor(() => expect(screen.getByRole('button')).not.toHaveAttribute('aria-busy'));
+    expect(screen.getByRole('button')).not.toHaveAttribute('data-flash');
+    expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
   });
 });

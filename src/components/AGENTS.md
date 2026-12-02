@@ -19,7 +19,7 @@ To find a component: scan the category that matches its role (e.g. layout contai
 | [StickyHideHeader](StickyHideHeader/AGENTS.md) | Header that sticks to top and hides on scroll down |
 | [Expander](Expander/AGENTS.md) | Animated expand/collapse container |
 | [Fader](Fader/AGENTS.md) | Fades content in/out based on a visible prop |
-| [AnimatingBorder](AnimatingBorder/AGENTS.md) | Animated glowing border effect |
+| [AnimatingBorder](AnimatingBorder/AGENTS.md) | A comet orbiting its parent's edge, for busy states |
 | [Ripple](Ripple/AGENTS.md) | Material-style ripple effect for clickable elements |
 | [Component](Component/AGENTS.md) | Base component wrapper with common style utilities |
 

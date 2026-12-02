@@ -20,7 +20,7 @@ A loading-state placeholder used throughout the library. When the UI is in a loa
 | `useRandomWidth` | `boolean` | No | Gives the skeleton a random width between 20 % and 100 % (useful for text-line placeholders). Only applies when `children` is not provided. |
 | `wide` | `boolean` | No | Makes the skeleton grow to fill available horizontal space (`flex-grow: 1`). Ignored when `style` is set. |
 | `disableGrow` | `boolean` | No | Prevents the skeleton from growing to fill a flex parent. Suppresses `wide` when both are set. |
-| `useAnimatedBorder` | `boolean` | No | Replaces the pulsing fill with an animated border (used by `Button` during async operations). |
+| `useAnimatedBorder` | `boolean` | No | Replaces the pulsing fill with an animated border. |
 | `style` | `CSSProperties` | No | Inline styles for the skeleton element. |
 | `className` | `string` | No | Additional CSS class name for the skeleton element. |
 | `contentClassName` | `string` | No | Additional CSS class name for the inner content wrapper. |

@@ -6,7 +6,7 @@ A pre-built toolbar for form-like views that provides Save, Cancel, and Delete b
 
 | Prop | Type | Required | Description |
 |------|------|----------|-------------|
-| `onSave` | `() => void` | No | Save handler. If omitted and the toolbar is inside a `Form`, the form's save action is used |
+| `onSave` | `() => PromiseMaybe<unknown>` | No | Save handler; return its promise so the button can show it working and how it ended (see `ButtonOutcome`). If omitted and the toolbar is inside a `Form`, the form's save action is used |
 | `onCancel` | `() => void` | No | Cancel handler. If omitted and inside a `Form`, the form's cancel action is used |
 | `onDelete` | `() => void` | No | When provided, a Delete button is rendered |
 | `saveLabel` | `string` | No | Label for the Save button (default: `'Save'`) |
@@ -16,6 +16,9 @@ A pre-built toolbar for form-like views that provides Save, Cancel, and Delete b
 | `cancelDialogMessage` | `ReactNode` | No | Message shown in the cancel confirmation dialog; omit to skip the dialog |
 | `deleteDialogTitle` | `string` | No | Title of the confirmation dialog shown before deleting (default: `'Are you sure?'`) |
 | `deleteDialogMessage` | `ReactNode` | No | Message shown in the delete confirmation dialog; omit to skip the dialog |
+| `saveBusyLabel` | `ReactNode` | No | The Save button's `busyLabel` |
+| `saveSuccessLabel` | `ReactNode` | No | The Save button's `successLabel` |
+| `saveFailedLabel` | `ReactNode` | No | The Save button's `failedLabel` |
 | `saveClassName` | `string` | No | Additional CSS class for the Save button |
 | `cancelClassName` | `string` | No | Additional CSS class for the Cancel button |
 | `deleteClassName` | `string` | No | Additional CSS class for the Delete button |
