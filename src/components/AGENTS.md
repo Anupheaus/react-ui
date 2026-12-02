@@ -94,6 +94,7 @@ To find a component: scan the category that matches its role (e.g. layout contai
 | Component | Description |
 |-----------|-------------|
 | [Button](Button/AGENTS.md) | Primary action button with variants and loading state |
+| [SplitButton](SplitButton/AGENTS.md) | Button with a drop-down of related actions, or a "More actions" menu button |
 | [Busy](Busy/AGENTS.md) | Loading overlay / spinner |
 | [Skeleton](Skeleton/AGENTS.md) | Placeholder skeleton for loading states |
 | [Tooltip](Tooltip/AGENTS.md) | Hover tooltip |

@@ -69,3 +69,4 @@ export * from './Signature';
 export * from './ModalLoader';
 export * from './Ripple';
 export * from './ToggleButtonGroup';
+export * from './SplitButton';
