@@ -26,6 +26,8 @@ const QUOTE_ITEMS: ReactListItem[] = [
   { id: 'pdf', text: 'Download PDF' },
 ];
 
+const SLOW_ACTION_MS = 3_000;
+
 interface ExampleProps {
   title: string;
   description: string;
@@ -46,6 +48,11 @@ function Playground() {
   const [lastAction, setLastAction] = useState('nothing yet');
   const handleClick = useBound((event: ListItemClickEvent) => setLastAction(event.item.text));
 
+  const handleSlowClick = useBound(async (event: ListItemClickEvent) => {
+    handleClick(event);
+    await new Promise(resolve => setTimeout(resolve, SLOW_ACTION_MS));
+  });
+
   return (
     <Flex isVertical gap={24} width={280} disableGrow>
       <Example title="Split button, default style" description="Filled. The button books a repair visit; the arrow lists both visits.">
@@ -61,6 +68,18 @@ function Playground() {
         <UIState isReadOnly>
           <SplitButton items={VISIT_ITEMS} defaultItemId="repair" onClick={handleClick} />
         </UIState>
+      </Example>
+      <Example title="Loading" description="Default, bordered and menu button while their screen is still loading. None can be clicked.">
+        <UIState isLoading>
+          <Flex isVertical gap={8} disableGrow>
+            <SplitButton items={VISIT_ITEMS} defaultItemId="repair" onClick={handleClick} />
+            <SplitButton items={VISIT_ITEMS} defaultItemId="repair" variant="bordered" onClick={handleClick} />
+            <SplitButton items={QUOTE_ITEMS} label="More actions" variant="bordered" onClick={handleClick} />
+          </Flex>
+        </UIState>
+      </Example>
+      <Example title="Busy after a click" description="Click the main button: its action takes three seconds.">
+        <SplitButton items={VISIT_ITEMS} defaultItemId="repair" onClick={handleSlowClick} />
       </Example>
       <div data-testid="last-action">Last action: {lastAction}</div>
     </Flex>
