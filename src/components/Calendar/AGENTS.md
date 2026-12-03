@@ -17,6 +17,8 @@ A full-page calendar component with month, week, and day views. It renders a lis
 | `getDayCount` | `(date: Date) => CalendarDayCount \| undefined` | No | A count button in each day's header (see below). Called once per visible day in every view; return `undefined` (or a count of 0) for a day with nothing to show. It must change identity whenever what it counts changes, or the counts are not redrawn. |
 | `onDayCountSelect` | `(date: Date) => void` | No | Called with the day when its count button is pressed. |
 
+| `onSummariseEntries` | `(entries) => { title, color? } \| undefined` | No | Day and week views: gathers overlapping entries into one (see below). |
+
 ### Week-view-only props
 
 | Prop | Type | Required | Description |
@@ -43,6 +45,10 @@ const DEFAULT_CALENDAR_WEEK_DAYS: readonly CalendarWeekDay[] = [
   'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun',
 ];
 ```
+
+## Summarising overlapping entries (`onSummariseEntries`)
+
+In the day and week views, timed entries that overlap (directly or through another, on the same day) are handed to `onSummariseEntries`, and one entry spanning them all is drawn with the `title` and `color` it returns. Return `undefined` to keep them separate. All-day entries and entries on their own are never passed. The drawn entry carries the originals in `groupedEntries`, which `onSelect` receives. Give the callback a stable identity (`useBound` is stable, so use `useCallback` when its result depends on changing data). The grouping is in `summarise-overlapping-entries.ts`.
 
 ## Day counts (`getDayCount`)
 
@@ -100,6 +106,8 @@ interface CalendarEntryRecord {
 > No field changed for the expand-on-truncation behaviour below — `title` was already a `ReactNode`. Only the rendering/hover behaviour changed.
 
 ## Entry rendering and expand-on-truncation
+
+The overlay grows out of the entry's box and shrinks back into it when the pointer leaves (a `clip-path` animation, effectively off under reduced motion).
 
 Entries render their `title` as multi-line content clipped to the entry box. Day and week entries are sized by their duration (taller entries fit more lines); month entries are a fixed-height pill. Content that overflows the box is clipped.
 

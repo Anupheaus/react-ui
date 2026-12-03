@@ -48,4 +48,15 @@ export interface CalendarEntryRecord {
   description?: ReactNode;
   color?: string;
   icon?: IconName;
+  /** On a summary entry only (see `Calendar`'s `onSummariseEntries`): the entries it stands for. */
+  groupedEntries?: readonly CalendarEntryRecord[];
 }
+
+/** What to show in place of a set of overlapping entries. */
+export interface CalendarEntrySummary {
+  title: ReactNode;
+  color?: string;
+}
+
+/** Writes the one entry shown for overlapping entries; `undefined` leaves them shown separately. */
+export type CalendarEntrySummariser = (entries: readonly CalendarEntryRecord[]) => CalendarEntrySummary | undefined;

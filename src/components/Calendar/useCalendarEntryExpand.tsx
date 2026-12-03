@@ -9,6 +9,12 @@ import { isTouchEnvironment } from './calendarNavigation';
 
 const MAX_OVERLAY_WIDTH = 360;
 const CLOSE_DELAY_MS = 80;
+/** How long the overlay takes to grow out of its entry, and to shrink back into it. */
+const ANIMATION_MS = 160;
+
+/** The overlay showing only the part of itself that covers the entry, and showing all of itself (shadow included). */
+const COLLAPSED_CLIP = 'inset(0 calc(100% - var(--entry-width)) calc(100% - var(--entry-height)) 0 round 8px)';
+const EXPANDED_CLIP = 'inset(-16px -16px -16px -16px round 8px)';
 
 const useStyles = createStyles(({ surface: { shadows } }) => ({
   overlayPaper: {
@@ -22,6 +28,13 @@ const useStyles = createStyles(({ surface: { shadows } }) => ({
     maxHeight: '90vh',
     overflow: 'auto',
     pointerEvents: 'auto',
+    animation: `calendar-entry-expand ${ANIMATION_MS}ms ease-out`,
+    '@keyframes calendar-entry-expand': { from: { clipPath: COLLAPSED_CLIP }, to: { clipPath: EXPANDED_CLIP } },
+    '@keyframes calendar-entry-contract': { from: { clipPath: EXPANDED_CLIP }, to: { clipPath: COLLAPSED_CLIP } },
+    '@media (prefers-reduced-motion: reduce)': { animationDuration: '1ms !important' },
+  },
+  contracting: {
+    animation: `calendar-entry-contract ${ANIMATION_MS}ms ease-in forwards`,
   },
   selectable: {
     cursor: 'pointer',
@@ -34,6 +47,7 @@ interface OverlayProps {
   minHeight: number;
   color: string;
   content: ReactNode;
+  isContracting: boolean;
   onMouseEnter(): void;
   onMouseLeave(): void;
   /** When provided the overlay is tappable/clickable and invokes this on click (used to "select" the entry). */
@@ -41,7 +55,7 @@ interface OverlayProps {
 }
 
 const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay', ({
-  anchor, minWidth, minHeight, color, content, onMouseEnter, onMouseLeave, onSelect,
+  anchor, minWidth, minHeight, color, content, isContracting, onMouseEnter, onMouseLeave, onSelect,
 }: OverlayProps) => {
   const { css, join, useInlineStyle } = useStyles();
   const actionRef = useRef<PopoverActions>(null);
@@ -55,9 +69,11 @@ const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay',
     actionRef.current?.updatePosition();
   }, [contentWidth, contentHeight]);
 
-  const paperStyle = useInlineStyle(() => ({ minWidth, minHeight, backgroundColor: color }), [minWidth, minHeight, color]);
+  const paperStyle = useInlineStyle(() => ({
+    minWidth, minHeight, backgroundColor: color, '--entry-width': `${minWidth}px`, '--entry-height': `${minHeight}px`,
+  }), [minWidth, minHeight, color]);
   const paperProps: PaperProps = {
-    className: join(css.overlayPaper, onSelect != null && css.selectable),
+    className: join(css.overlayPaper, isContracting && css.contracting, onSelect != null && css.selectable),
     style: paperStyle,
     onMouseEnter,
     onMouseLeave,
@@ -72,6 +88,8 @@ const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay',
       anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
       transformOrigin={{ vertical: 'top', horizontal: 'left' }}
       hideBackdrop
+      // The overlay animates itself out of the entry; the popover's own fade and scale would fight it.
+      transitionDuration={0}
       disableScrollLock
       disableAutoFocus
       disableEnforceFocus
@@ -116,6 +134,7 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
   const elementRef = useRef<HTMLElement | null>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [isHovered, setIsHovered] = useState(false);
+  const [isContracting, setIsContracting] = useState(false);
   const [isTruncated, setIsTruncated] = useState(false);
   const { width, height, target: sizeTarget } = useOnResize();
 
@@ -133,11 +152,15 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
 
   const open = useBound(() => {
     if (closeTimer.current != null) clearTimeout(closeTimer.current);
+    setIsContracting(false);
     setIsHovered(true);
   });
   const close = useBound(() => {
     if (closeTimer.current != null) clearTimeout(closeTimer.current);
-    closeTimer.current = setTimeout(() => setIsHovered(false), CLOSE_DELAY_MS);
+    closeTimer.current = setTimeout(() => {
+      setIsContracting(true);
+      closeTimer.current = setTimeout(() => setIsHovered(false), ANIMATION_MS);
+    }, CLOSE_DELAY_MS);
   });
   const hide = useBound(() => {
     if (closeTimer.current != null) clearTimeout(closeTimer.current);
@@ -164,6 +187,7 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
         minHeight={height ?? 0}
         color={color}
         content={content}
+        isContracting={isContracting}
         onMouseEnter={open}
         onMouseLeave={close}
         onSelect={onSelect != null ? onOverlaySelect : undefined}
