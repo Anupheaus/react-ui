@@ -80,6 +80,14 @@ const useStyles = createStyles(({ surface: { shadows } }) => ({
     maxHeight: '90vh',
     overflow: 'auto',
     pointerEvents: 'auto',
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  // The overlay is at least the entry's size: content that grows (`flex-grow`) fills it.
+  fill: {
+    display: 'flex',
+    flexDirection: 'column',
+    flex: '1 0 auto',
   },
   expanding: {
     animation: `calendar-entry-expand ${ANIMATION_MS}ms ease-out`,
@@ -191,7 +199,7 @@ const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay',
       slotProps={slotProps}
       PaperProps={paperProps}
     >
-      <div ref={contentTarget}><div ref={settleTarget}>{content}</div></div>
+      <div ref={contentTarget} className={css.fill}><div ref={settleTarget} className={css.fill}>{content}</div></div>
     </Popover>
   );
 });
