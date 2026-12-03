@@ -49,6 +49,9 @@ const useStyles = createStyles(({ surface: { shadows } }) => ({
   },
 }));
 
+/** A CSS image of a colour or a gradient. */
+const toImage = (value: string) => (value.includes('gradient(') ? value : `linear-gradient(${value}, ${value})`);
+
 interface DayEntryProps {
   entry: CalendarEntryRecord;
   color: string;
@@ -65,8 +68,9 @@ const CalendarDayViewEntry = createComponent('CalendarDayViewEntry', ({
 }: DayEntryProps) => {
   const { css, useInlineStyle } = useStyles();
   const contentStyle = useInlineStyle(() => ({
-    backgroundColor: color,
-    ...(entry.accentColor != null ? { borderLeft: `7px solid ${entry.accentColor}`, paddingLeft: 5 } : {}),
+    // `background`, so either colour may be a gradient; the accent is a strip painted over the left edge.
+    background: entry.accentColor == null ? color : `${toImage(entry.accentColor)} left top / 7px 100% no-repeat border-box, ${color}`,
+    ...(entry.accentColor != null ? { paddingLeft: 11 } : {}),
   }), [color, entry.accentColor]);
   const handleSelect = useBound(() => onSelect(entry));
   const { target, onMouseEnter, onMouseLeave, onClick, overlay } = useCalendarEntryExpand({

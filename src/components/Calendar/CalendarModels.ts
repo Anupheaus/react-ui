@@ -48,7 +48,7 @@ export interface CalendarEntryRecord {
   monthTitle?: ReactNode;
   description?: ReactNode;
   color?: string;
-  /** Draws a bar of this colour down the left of the collapsed entry. */
+  /** `color` and this may each be a CSS colour or gradient. Draws a bar of this colour down the left of the collapsed entry. */
   accentColor?: string;
   icon?: IconName;
   /** What hovering expands the entry into, in place of `title`; the entry then expands whether or not `title` is cut off. */

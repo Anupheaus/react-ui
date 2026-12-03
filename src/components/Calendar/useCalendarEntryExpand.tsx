@@ -157,7 +157,7 @@ const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay',
   }, [contentWidth, contentHeight, isContracting, clip]);
 
   const paperStyle = useInlineStyle(() => ({
-    minWidth, minHeight, backgroundColor: color, visibility: isSettled ? 'visible' as const : 'hidden' as const,
+    minWidth, minHeight, background: color, visibility: isSettled ? 'visible' as const : 'hidden' as const,
   }), [minWidth, minHeight, color, isSettled]);
   const transitionProps = useMemo(() => ({ onEntering: handleEntering }), [handleEntering]);
   const paperProps: PaperProps = {
