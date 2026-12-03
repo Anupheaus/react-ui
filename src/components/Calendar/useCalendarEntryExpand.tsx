@@ -95,6 +95,7 @@ const useStyles = createStyles(({ surface: { shadows } }) => ({
 }));
 
 interface OverlayProps {
+  maxWidth?: number;
   anchor: HTMLElement;
   minWidth: number;
   minHeight: number;
@@ -125,7 +126,7 @@ function clipToAnchor(paper: HTMLElement, anchor: HTMLElement) {
 }
 
 const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay', ({
-  anchor, minWidth, minHeight, color, content, isContracting, onMouseEnter, onMouseLeave, onShown, onSelect,
+  anchor, minWidth, minHeight, color, content, isContracting, onMouseEnter, onMouseLeave, onShown, onSelect, maxWidth,
 }: OverlayProps) => {
   const { css, join, useInlineStyle } = useStyles();
   const actionRef = useRef<PopoverActions>(null);
@@ -157,8 +158,8 @@ const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay',
   }, [contentWidth, contentHeight, isContracting, clip]);
 
   const paperStyle = useInlineStyle(() => ({
-    minWidth, minHeight, background: color, visibility: isSettled ? 'visible' as const : 'hidden' as const,
-  }), [minWidth, minHeight, color, isSettled]);
+    minWidth, minHeight, background: color, ...(maxWidth != null ? { maxWidth: `min(${maxWidth}px, 95vw)` } : {}), visibility: isSettled ? 'visible' as const : 'hidden' as const,
+  }), [minWidth, minHeight, color, isSettled, maxWidth]);
   const transitionProps = useMemo(() => ({ onEntering: handleEntering }), [handleEntering]);
   const paperProps: PaperProps = {
     className: join(css.overlayPaper, isSettled && css.expanding, isContracting && css.contracting, onSelect != null && css.selectable),
@@ -219,9 +220,11 @@ export interface CalendarEntryExpandOptions {
    * always expands it — not only when what it shows is cut off.
    */
   isSummary?: boolean;
+  /** The widest the overlay may be, in px, in place of the usual limit. */
+  maxWidth?: number;
 }
 
-export function useCalendarEntryExpand({ content, color, onSelect, isSummary = false }: CalendarEntryExpandOptions): ExpandResult {
+export function useCalendarEntryExpand({ content, color, onSelect, isSummary = false, maxWidth }: CalendarEntryExpandOptions): ExpandResult {
   const elementRef = useRef<HTMLElement | null>(null);
   const expandId = useId();
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -308,6 +311,7 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
         onMouseEnter={open}
         onMouseLeave={close}
         onShown={onShown}
+        maxWidth={maxWidth}
         onSelect={onSelect != null ? onOverlaySelect : undefined}
       />
     )

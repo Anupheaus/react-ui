@@ -107,7 +107,7 @@ interface CalendarEntryRecord {
 
 ## Entry rendering and expand-on-truncation
 
-`accentColor` draws a bar down the left of the collapsed entry; expanded content draws its own.
+`expandedMaxWidth` widens the day and week views' overlay past 360px. `accentColor` draws a bar down the left of the collapsed entry; expanded content draws its own.
 
 Every entry has two contents: `title` (collapsed) and, optionally, `expandedTitle` (what hovering expands it into, in every view). With only `title`, an entry expands into it when it is cut off.
 
