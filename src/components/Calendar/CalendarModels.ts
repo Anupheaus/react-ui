@@ -48,6 +48,8 @@ export interface CalendarEntryRecord {
   description?: ReactNode;
   color?: string;
   icon?: IconName;
+  /** What hovering expands the entry into, in place of `title`; the entry then expands whether or not `title` is cut off. */
+  expandedTitle?: ReactNode;
   /** On a summary entry only (see `Calendar`'s `onSummariseEntries`): the entries it stands for. */
   groupedEntries?: readonly CalendarEntryRecord[];
 }
@@ -55,6 +57,8 @@ export interface CalendarEntryRecord {
 /** What to show in place of a set of overlapping entries. */
 export interface CalendarEntrySummary {
   title: ReactNode;
+  /** What the card expands into on hover, e.g. a list of the entries it stands for. */
+  expandedTitle?: ReactNode;
   color?: string;
 }
 

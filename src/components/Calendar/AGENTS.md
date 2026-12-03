@@ -48,7 +48,7 @@ const DEFAULT_CALENDAR_WEEK_DAYS: readonly CalendarWeekDay[] = [
 
 ## Summarising overlapping entries (`onSummariseEntries`)
 
-In the day and week views, timed entries that overlap (directly or through another, on the same day) are handed to `onSummariseEntries`, and one entry spanning them all is drawn with the `title` and `color` it returns. Return `undefined` to keep them separate. All-day entries and entries on their own are never passed. The drawn entry carries the originals in `groupedEntries`, which `onSelect` receives. Give the callback a stable identity (`useBound` is stable, so use `useCallback` when its result depends on changing data). The grouping is in `summarise-overlapping-entries.ts`.
+In the day and week views, timed entries that overlap (directly or through another, on the same day) are handed to `onSummariseEntries`, and one entry spanning them all is drawn with the `title` and `color` it returns. Return `expandedTitle` too and hovering expands the card into it (e.g. a list of the originals). Return `undefined` to keep them separate. All-day entries and entries on their own are never passed. The drawn entry carries the originals in `groupedEntries`, which `onSelect` receives. Give the callback a stable identity (`useBound` is stable, so use `useCallback` when its result depends on changing data). The grouping is in `summarise-overlapping-entries.ts`.
 
 ## Day counts (`getDayCount`)
 
@@ -107,7 +107,7 @@ interface CalendarEntryRecord {
 
 ## Entry rendering and expand-on-truncation
 
-The overlay grows out of the entry's box and shrinks back into it when the pointer leaves (a `clip-path` animation, effectively off under reduced motion).
+The overlay grows out of the entry's box and shrinks back into it when the pointer leaves (a `clip-path` animation, effectively off under reduced motion). It is at least the entry's size and always covers it; near the bottom or right of the screen it extends up or left from the entry. An entry with `expandedTitle` always expands, into that. A click inside the overlay selects the entry unless the content calls `preventDefault`.
 
 Entries render their `title` as multi-line content clipped to the entry box. Day and week entries are sized by their duration (taller entries fit more lines); month entries are a fixed-height pill. Content that overflows the box is clipped.
 

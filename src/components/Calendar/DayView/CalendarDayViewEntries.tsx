@@ -65,7 +65,9 @@ const CalendarDayViewEntry = createComponent('CalendarDayViewEntry', ({
 }: DayEntryProps) => {
   const { css } = useStyles();
   const handleSelect = useBound(() => onSelect(entry));
-  const { target, onMouseEnter, onMouseLeave, onClick, overlay } = useCalendarEntryExpand({ content: entry.title, color, onSelect: handleSelect });
+  const { target, onMouseEnter, onMouseLeave, onClick, overlay } = useCalendarEntryExpand({
+    content: entry.expandedTitle ?? entry.title, color, onSelect: handleSelect, isSummary: entry.expandedTitle != null,
+  });
   return (
     <Flex tagName="calendar-day-view-entry" className={css.entry} style={{ top, height, left, width }}>
       <Flex

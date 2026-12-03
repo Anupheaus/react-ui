@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PaperProps, PopoverActions, PopoverProps } from '@mui/material';
 import { Popover } from '@mui/material';
 import { createComponent } from '../Component';
@@ -13,7 +13,7 @@ const CLOSE_DELAY_MS = 80;
 const ANIMATION_MS = 160;
 
 /** The overlay showing only the part of itself that covers the entry, and showing all of itself (shadow included). */
-const COLLAPSED_CLIP = 'inset(0 calc(100% - var(--entry-width)) calc(100% - var(--entry-height)) 0 round 8px)';
+const COLLAPSED_CLIP = 'inset(var(--clip-top, 0px) var(--clip-right, 0px) var(--clip-bottom, 0px) var(--clip-left, 0px) round 8px)';
 const EXPANDED_CLIP = 'inset(-16px -16px -16px -16px round 8px)';
 
 const useStyles = createStyles(({ surface: { shadows } }) => ({
@@ -51,7 +51,22 @@ interface OverlayProps {
   onMouseEnter(): void;
   onMouseLeave(): void;
   /** When provided the overlay is tappable/clickable and invokes this on click (used to "select" the entry). */
-  onSelect?(): void;
+  onSelect?(event: { defaultPrevented: boolean }): void;
+}
+
+/**
+ * Tells the overlay's animation where the entry lies within it, so it grows out of (and shrinks back into) the entry
+ * wherever the popover had to put it: near the bottom or right of the screen it extends up or left of the entry.
+ */
+function clipToAnchor(paper: HTMLElement, anchor: HTMLElement) {
+  const entry = anchor.getBoundingClientRect();
+  // The offsets, not the paper's rect, which a transition's transform would distort.
+  const top = Math.max(0, entry.top - paper.offsetTop);
+  const left = Math.max(0, entry.left - paper.offsetLeft);
+  paper.style.setProperty('--clip-top', `${top}px`);
+  paper.style.setProperty('--clip-left', `${left}px`);
+  paper.style.setProperty('--clip-right', `${Math.max(0, paper.offsetWidth - left - entry.width)}px`);
+  paper.style.setProperty('--clip-bottom', `${Math.max(0, paper.offsetHeight - top - entry.height)}px`);
 }
 
 const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay', ({
@@ -60,6 +75,13 @@ const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay',
   const { css, join, useInlineStyle } = useStyles();
   const actionRef = useRef<PopoverActions>(null);
   const { width: contentWidth, height: contentHeight, target: contentTarget } = useOnResize();
+  const paperRef = useRef<HTMLElement | null>(null);
+  const clip = useBound(() => { if (paperRef.current != null) clipToAnchor(paperRef.current, anchor); });
+  // The popover positions the paper straight after this is called, and before anything is drawn.
+  const handleEntering = useBound((paper: HTMLElement) => {
+    paperRef.current = paper;
+    queueMicrotask(clip);
+  });
 
   // MUI Popover applies viewport clamping when it computes position (on open) and on window
   // resize/scroll — but NOT when its own content changes size. Our overlay content can grow
@@ -67,11 +89,13 @@ const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay',
   // overflowing the screen edge. Recompute position whenever the content resizes so MUI re-clamps.
   useEffect(() => {
     actionRef.current?.updatePosition();
-  }, [contentWidth, contentHeight]);
+    clip();
+  }, [contentWidth, contentHeight, isContracting, clip]);
 
   const paperStyle = useInlineStyle(() => ({
-    minWidth, minHeight, backgroundColor: color, '--entry-width': `${minWidth}px`, '--entry-height': `${minHeight}px`,
+    minWidth, minHeight, backgroundColor: color,
   }), [minWidth, minHeight, color]);
+  const transitionProps = useMemo(() => ({ onEntering: handleEntering }), [handleEntering]);
   const paperProps: PaperProps = {
     className: join(css.overlayPaper, isContracting && css.contracting, onSelect != null && css.selectable),
     style: paperStyle,
@@ -90,6 +114,9 @@ const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay',
       hideBackdrop
       // The overlay animates itself out of the entry; the popover's own fade and scale would fight it.
       transitionDuration={0}
+      TransitionProps={transitionProps}
+      // No margin from the screen's edges: it would push the overlay off an entry near one, leaving the entry showing.
+      marginThreshold={0}
       disableScrollLock
       disableAutoFocus
       disableEnforceFocus
@@ -175,7 +202,11 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
     onSelect?.();
   });
 
-  const onOverlaySelect = useBound(() => { hide(); onSelect?.(); });
+  // Content that handles its own clicks (a list of entries) prevents the default, so the entry is not also selected.
+  const onOverlaySelect = useBound((event: { defaultPrevented: boolean }) => {
+    hide();
+    if (!event.defaultPrevented) onSelect?.();
+  });
 
   useOnUnmount(() => { if (closeTimer.current != null) clearTimeout(closeTimer.current); });
 
@@ -183,8 +214,8 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
     ? (
       <CalendarEntryExpandOverlay
         anchor={elementRef.current}
-        minWidth={width ?? 0}
-        minHeight={height ?? 0}
+        minWidth={elementRef.current.offsetWidth || (width ?? 0)}
+        minHeight={elementRef.current.offsetHeight || (height ?? 0)}
         color={color}
         content={content}
         isContracting={isContracting}
