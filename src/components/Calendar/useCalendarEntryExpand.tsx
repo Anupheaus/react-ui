@@ -208,9 +208,21 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
     if (!event.defaultPrevented) onSelect?.();
   });
 
+  const isExpandable = isTruncated || isSummary;
+
+  // The entry fades out under its overlay, which would otherwise show both their shadows, and back in as it contracts.
+  const isEntryHidden = isExpandable && isHovered && !isContracting;
+  useLayoutEffect(() => {
+    const el = elementRef.current;
+    if (el == null || !isEntryHidden) return;
+    el.style.transition = `opacity ${ANIMATION_MS}ms`;
+    el.style.opacity = '0';
+    return () => { el.style.opacity = ''; };
+  }, [isEntryHidden]);
+
   useOnUnmount(() => { if (closeTimer.current != null) clearTimeout(closeTimer.current); });
 
-  const overlay = ((isTruncated || isSummary) && isHovered && elementRef.current != null)
+  const overlay = (isExpandable && isHovered && elementRef.current != null)
     ? (
       <CalendarEntryExpandOverlay
         anchor={elementRef.current}
