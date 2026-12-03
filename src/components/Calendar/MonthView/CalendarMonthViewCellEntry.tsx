@@ -112,7 +112,8 @@ export const CalendarMonthViewCellEntry = createComponent('CalendarMonthViewCell
 
   const entryContentStyle = useMemo<CSSProperties>(() => ({
     backgroundColor: entryColor,
-  }), [entryColor]);
+    ...(entry.accentColor != null && hasStart ? { borderLeft: `4px solid ${entry.accentColor}`, paddingLeft: 4 } : {}),
+  }), [entryColor, entry.accentColor, hasStart]);
 
   return (
     <Flex

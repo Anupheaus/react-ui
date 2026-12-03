@@ -63,7 +63,11 @@ interface DayEntryProps {
 const CalendarDayViewEntry = createComponent('CalendarDayViewEntry', ({
   entry, color, top, height, left, width, testId, onSelect,
 }: DayEntryProps) => {
-  const { css } = useStyles();
+  const { css, useInlineStyle } = useStyles();
+  const contentStyle = useInlineStyle(() => ({
+    backgroundColor: color,
+    ...(entry.accentColor != null ? { borderLeft: `7px solid ${entry.accentColor}`, paddingLeft: 5 } : {}),
+  }), [color, entry.accentColor]);
   const handleSelect = useBound(() => onSelect(entry));
   const { target, onMouseEnter, onMouseLeave, onClick, overlay } = useCalendarEntryExpand({
     content: entry.expandedTitle ?? entry.title, color, onSelect: handleSelect, isSummary: entry.expandedTitle != null,
@@ -73,7 +77,7 @@ const CalendarDayViewEntry = createComponent('CalendarDayViewEntry', ({
       <Flex
         tagName="calendar-day-view-entry-content"
         className={css.entryContent}
-        style={{ backgroundColor: color }}
+        style={contentStyle}
         testId={testId}
         ref={target}
         onMouseEnter={onMouseEnter}
