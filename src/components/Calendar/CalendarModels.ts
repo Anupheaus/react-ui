@@ -38,6 +38,7 @@ export interface CalendarEntryRecord {
   endDate?: Date;
   isAllDay?: boolean;
   isBusy?: boolean;
+  /** The content of the collapsed entry, as the calendar draws it. `expandedTitle` is the content it expands into. */
   title?: ReactNode;
   /**
    * A one-line summary for the month view, where a chip is a single 19px line (e.g. "09:30 Mrs Smith"). The chip shows

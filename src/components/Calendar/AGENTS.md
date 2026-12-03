@@ -107,6 +107,8 @@ interface CalendarEntryRecord {
 
 ## Entry rendering and expand-on-truncation
 
+Every entry has two contents: `title` (collapsed) and, optionally, `expandedTitle` (what hovering expands it into, in every view). With only `title`, an entry expands into it when it is cut off.
+
 The overlay grows out of the entry's box and shrinks back into it when the pointer leaves (a `clip-path` animation, effectively off under reduced motion). Entries within the area an open overlay covers don't expand, and none do for a moment after something is picked from one. It appears once its content has stopped changing (content that loads data would otherwise flash incomplete). The entry fades out beneath it (so their shadows don't double) and back in as it shrinks. It is at least the entry's size and always covers it; near the bottom or right of the screen it extends up or left from the entry. An entry with `expandedTitle` always expands, into that. A click inside the overlay selects the entry unless the content calls `preventDefault`.
 
 Entries render their `title` as multi-line content clipped to the entry box. Day and week entries are sized by their duration (taller entries fit more lines); month entries are a fixed-height pill. Content that overflows the box is clipped.

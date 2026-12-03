@@ -97,7 +97,9 @@ export const CalendarMonthViewCellEntry = createComponent('CalendarMonthViewCell
   const showIconAndTitle = CalendarMonthViewUtils.shouldShowEntryLabel(entry, cellDate, dayIndex, viewingDate);
   const entryColor = entry.color ?? theme.paletteColours[renderedOnRow % theme.paletteColours.length]!;
   const hasSummary = entry.monthTitle != null;
-  const { target, onMouseEnter: expandEnter, onMouseLeave: expandLeave, overlay } = useCalendarEntryExpand({ content: entry.title, color: entryColor, isSummary: hasSummary });
+  const { target, onMouseEnter: expandEnter, onMouseLeave: expandLeave, overlay } = useCalendarEntryExpand({
+    content: entry.expandedTitle ?? entry.title, color: entryColor, isSummary: hasSummary || entry.expandedTitle != null,
+  });
 
   const handleMouseEnter = useBound(() => { highlight(); expandEnter(); });
   const handleMouseLeave = useBound(() => { dehighlight(); expandLeave(); });
