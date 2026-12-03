@@ -14,13 +14,12 @@ const useStyles = createStyles(({ error }) => ({
       height: 22,
       minHeight: 22,
       padding: '0 6px',
-      borderRadius: 11,
+      // Round in every state: the variant's hover, focus, pressed and read-only rules each set their own radius.
+      borderRadius: '11px !important',
       fontSize: 12,
       fontWeight: 600,
       lineHeight: 1,
     },
-    // Hovered or pressed it stays round: the variant's own state rules are more specific than the rule above.
-    '&&&&:hover, &&&&:active': { borderRadius: 11 },
     // The button resets its outline, so a keyboard user would otherwise not see where they are.
     '&&:focus-visible': {
       outline: '2px solid currentColor',
@@ -29,10 +28,10 @@ const useStyles = createStyles(({ error }) => ({
   },
   // The theme's error colour, with white on it: readable, and the tooltip carries the same fact in words.
   alert: {
-    // And stays the error colour in those states, which would otherwise paint the variant's own.
-    '&&, &&&&:hover, &&&&:active': {
-      backgroundColor: error.color,
-      color: '#fff',
+    // `!important` keeps it in those states too, which would otherwise paint the variant's own colours.
+    '&&': {
+      backgroundColor: `${error.color} !important`,
+      color: '#fff !important',
     },
   },
 }));
