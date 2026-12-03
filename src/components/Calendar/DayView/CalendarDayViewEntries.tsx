@@ -8,9 +8,10 @@ import { calendarDayUtils } from './CalendarDayUtils';
 import { layoutDayViewEntries, clipEntryToDay } from './CalendarDayViewLayout';
 import { Icon } from '../../Icon';
 import { useBound } from '../../../hooks';
+import { useCalendarEntryHighlighting } from '../CalenderEntryHighlightProvider';
 import { useCalendarEntryExpand } from '../useCalendarEntryExpand';
 
-const useStyles = createStyles(({ surface: { shadows } }) => ({
+const useStyles = createStyles(({ surface: { shadows } }, { applyTransition }) => ({
   entries: {
     position: 'absolute',
     inset: 0,
@@ -24,6 +25,11 @@ const useStyles = createStyles(({ surface: { shadows } }) => ({
     position: 'absolute',
     left: 0,
     right: 0,
+    ...applyTransition('opacity'),
+  },
+  // As the month view fades the others while one entry is under the pointer.
+  isDehighlighted: {
+    opacity: 0.3,
   },
   entryContent: {
     ...shadows.light,
@@ -66,7 +72,8 @@ interface DayEntryProps {
 const CalendarDayViewEntry = createComponent('CalendarDayViewEntry', ({
   entry, color, top, height, left, width, testId, onSelect,
 }: DayEntryProps) => {
-  const { css, useInlineStyle } = useStyles();
+  const { css, join, useInlineStyle } = useStyles();
+  const { highlight, dehighlight, isDehighlighted } = useCalendarEntryHighlighting(entry.id);
   const contentStyle = useInlineStyle(() => ({
     // `background`, so either colour may be a gradient; the accent is a strip painted over the left edge.
     background: entry.accentColor == null ? color : `${toImage(entry.accentColor)} left top / 7px 100% no-repeat border-box, ${color}`,
@@ -77,7 +84,14 @@ const CalendarDayViewEntry = createComponent('CalendarDayViewEntry', ({
     content: entry.expandedTitle ?? entry.title, color, onSelect: handleSelect, isSummary: entry.expandedTitle != null, maxWidth: entry.expandedMaxWidth,
   });
   return (
-    <Flex tagName="calendar-day-view-entry" className={css.entry} style={{ top, height, left, width }}>
+    <Flex
+      tagName="calendar-day-view-entry"
+      className={join(css.entry, isDehighlighted && css.isDehighlighted)}
+      style={{ top, height, left, width }}
+      // On the element that holds the overlay too, so moving into the expanded entry is not leaving it.
+      onMouseEnter={highlight}
+      onMouseLeave={dehighlight}
+    >
       <Flex
         tagName="calendar-day-view-entry-content"
         className={css.entryContent}
