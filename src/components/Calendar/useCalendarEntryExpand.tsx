@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { PaperProps, PopoverActions, PopoverProps } from '@mui/material';
 import { Popover } from '@mui/material';
 import { createComponent } from '../Component';
@@ -11,6 +11,31 @@ const MAX_OVERLAY_WIDTH = 360;
 const CLOSE_DELAY_MS = 80;
 /** How long the overlay takes to grow out of its entry, and to shrink back into it. */
 const ANIMATION_MS = 160;
+/** How long after something is picked before entries expand again, while whatever it opens appears. */
+const AFTER_SELECT_MS = 600;
+
+/** Shared by every entry, so that one cannot expand through another's overlay, nor straight after a pick. */
+const openOverlays = new Set<HTMLElement>();
+let noExpandUntil = 0;
+
+/** Where the pointer is, on the events that say. */
+interface PointerPosition {
+  clientX?: number;
+  clientY?: number;
+}
+
+/**
+ * Whether the pointer is within the area another entry's overlay covers, or is growing to cover: the part not yet
+ * revealed lets the pointer through to the entry underneath.
+ */
+function isUnderAnOverlay({ clientX, clientY }: PointerPosition, anchor: HTMLElement | null): boolean {
+  if (clientX == null || clientY == null) return false;
+  return Array.from(openOverlays).some(paper => {
+    if (paper.dataset['entry'] === anchor?.dataset['expandId']) return false;
+    const { left, right, top, bottom } = paper.getBoundingClientRect();
+    return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
+  });
+}
 
 /** The overlay showing only the part of itself that covers the entry, and showing all of itself (shadow included). */
 const COLLAPSED_CLIP = 'inset(var(--clip-top, 0px) var(--clip-right, 0px) var(--clip-bottom, 0px) var(--clip-left, 0px) round 8px)';
@@ -119,6 +144,14 @@ const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay',
   // after the initial position is computed (data settling, multi-line wrapping), which left it
   // overflowing the screen edge. Recompute position whenever the content resizes so MUI re-clamps.
   useEffect(() => {
+    const paper = paperRef.current;
+    if (paper == null || !isSettled || isContracting) return;
+    paper.dataset['entry'] = anchor.dataset['expandId'];
+    openOverlays.add(paper);
+    return () => { openOverlays.delete(paper); };
+  }, [anchor, isSettled, isContracting]);
+
+  useEffect(() => {
     actionRef.current?.updatePosition();
     clip();
   }, [contentWidth, contentHeight, isContracting, clip]);
@@ -163,7 +196,7 @@ const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay',
 
 interface ExpandResult {
   target(element: HTMLElement | null): void;
-  onMouseEnter(): void;
+  onMouseEnter(event?: PointerPosition): void;
   onMouseLeave(): void;
   /**
    * Click/tap handler for the entry itself. Touch: a truncated entry's first tap only expands the
@@ -190,6 +223,7 @@ export interface CalendarEntryExpandOptions {
 
 export function useCalendarEntryExpand({ content, color, onSelect, isSummary = false }: CalendarEntryExpandOptions): ExpandResult {
   const elementRef = useRef<HTMLElement | null>(null);
+  const expandId = useId();
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [isHovered, setIsHovered] = useState(false);
   const [isContracting, setIsContracting] = useState(false);
@@ -201,6 +235,7 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
 
   const target = useBound((element: HTMLElement | null) => {
     elementRef.current = element;
+    if (element != null) element.dataset['expandId'] = expandId;
     sizeTarget(element);
   });
 
@@ -223,6 +258,10 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
       closeTimer.current = setTimeout(() => setIsHovered(false), ANIMATION_MS);
     }, CLOSE_DELAY_MS);
   });
+  const onEntryEnter = useBound((event?: PointerPosition) => {
+    if (Date.now() < noExpandUntil || (event != null && isUnderAnOverlay(event, elementRef.current))) return;
+    open();
+  });
   const hide = useBound(() => {
     if (closeTimer.current != null) clearTimeout(closeTimer.current);
     setIsHovered(false);
@@ -239,6 +278,7 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
   // Content that handles its own clicks (a list of entries) prevents the default, so the entry is not also selected.
   const onOverlaySelect = useBound((event: { defaultPrevented: boolean }) => {
     hide();
+    noExpandUntil = Date.now() + AFTER_SELECT_MS;
     if (!event.defaultPrevented) onSelect?.();
   });
 
@@ -273,5 +313,5 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
     )
     : null;
 
-  return { target, onMouseEnter: open, onMouseLeave: close, onClick, overlay };
+  return { target, onMouseEnter: onEntryEnter, onMouseLeave: close, onClick, overlay };
 }
