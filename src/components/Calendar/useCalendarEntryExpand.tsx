@@ -31,7 +31,8 @@ interface PointerPosition {
 function isUnderAnOverlay({ clientX, clientY }: PointerPosition, anchor: HTMLElement | null): boolean {
   if (clientX == null || clientY == null) return false;
   return Array.from(openOverlays).some(paper => {
-    if (paper.dataset['entry'] === anchor?.dataset['expandId']) return false;
+    // Its own overlay, or one the entry is drawn inside (a card within an expanded card).
+    if (paper.dataset['entry'] === anchor?.dataset['expandId'] || (anchor != null && paper.contains(anchor))) return false;
     const { left, right, top, bottom } = paper.getBoundingClientRect();
     return clientX >= left && clientX <= right && clientY >= top && clientY <= bottom;
   });

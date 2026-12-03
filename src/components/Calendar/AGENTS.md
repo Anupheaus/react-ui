@@ -107,6 +107,8 @@ interface CalendarEntryRecord {
 
 ## Entry rendering and expand-on-truncation
 
+`useCalendarEntryExpand` is exported, for cards an app draws itself (including inside an entry's `expandedTitle`): put `target`, `onMouseEnter`, `onMouseLeave` and `onClick` (as `onClickCapture`) on the card and render `overlay` beside it.
+
 `expandedMaxWidth` widens the day and week views' overlay past 360px. `accentColor` draws a bar down the left of the collapsed entry; expanded content draws its own.
 
 Every entry has two contents: `title` (collapsed) and, optionally, `expandedTitle` (what hovering expands it into, in every view). With only `title`, an entry expands into it when it is cut off.
