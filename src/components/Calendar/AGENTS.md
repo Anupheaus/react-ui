@@ -17,6 +17,8 @@ A full-page calendar component with month, week, and day views. It renders a lis
 | `getDayCount` | `(date: Date) => CalendarDayCount \| undefined` | No | A count button in each day's header (see below). Called once per visible day in every view; return `undefined` (or a count of 0) for a day with nothing to show. It must change identity whenever what it counts changes, or the counts are not redrawn. |
 | `onDayCountSelect` | `(date: Date) => void` | No | Called with the day when its count button is pressed. |
 
+| `onSummariseEntries` | `(entries) => { title, color? } \| undefined` | No | Day and week views: gathers overlapping entries into one (see below). |
+
 ### Week-view-only props
 
 | Prop | Type | Required | Description |
@@ -43,6 +45,10 @@ const DEFAULT_CALENDAR_WEEK_DAYS: readonly CalendarWeekDay[] = [
   'mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun',
 ];
 ```
+
+## Summarising overlapping entries (`onSummariseEntries`)
+
+In the day and week views, timed entries that overlap (directly or through another, on the same day) are handed to `onSummariseEntries`, and one entry spanning them all is drawn with the `title` and `color` it returns. Return `expandedTitle` too and hovering expands the card into it (e.g. a list of the originals). Return `undefined` to keep them separate. All-day entries and entries on their own are never passed. The drawn entry carries the originals in `groupedEntries`, which `onSelect` receives. Give the callback a stable identity (`useBound` is stable, so use `useCallback` when its result depends on changing data). The grouping is in `summarise-overlapping-entries.ts`.
 
 ## Day counts (`getDayCount`)
 
@@ -100,6 +106,16 @@ interface CalendarEntryRecord {
 > No field changed for the expand-on-truncation behaviour below — `title` was already a `ReactNode`. Only the rendering/hover behaviour changed.
 
 ## Entry rendering and expand-on-truncation
+
+While one entry is under the pointer (or its expansion is), the others fade, in every view.
+
+`useCalendarEntryExpand` is exported, for cards an app draws itself (including inside an entry's `expandedTitle`): put `target`, `onMouseEnter`, `onMouseLeave` and `onClick` (as `onClickCapture`) on the card and render `overlay` beside it.
+
+`expandedMaxWidth` widens the day and week views' overlay past 360px. `accentColor` draws a bar down the left of the collapsed entry; expanded content draws its own.
+
+Every entry has two contents: `title` (collapsed) and, optionally, `expandedTitle` (what hovering expands it into, in every view). With only `title`, an entry expands into it when it is cut off.
+
+The overlay grows out of the entry's box and shrinks back into it when the pointer leaves (a `clip-path` animation, effectively off under reduced motion). Entries within the area an open overlay covers don't expand, and none do for a moment after something is picked from one. It appears once its content has stopped changing (content that loads data would otherwise flash incomplete). The entry fades out beneath it (so their shadows don't double) and back in as it shrinks. It is at least the entry's size and always covers it; near the bottom or right of the screen it extends up or left from the entry. An entry with `expandedTitle` always expands, into that. A click inside the overlay selects the entry unless the content calls `preventDefault`.
 
 Entries render their `title` as multi-line content clipped to the entry box. Day and week entries are sized by their duration (taller entries fit more lines); month entries are a fixed-height pill. Content that overflows the box is clipped.
 

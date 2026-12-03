@@ -302,3 +302,23 @@ describe('ButtonOutcome', () => {
     expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
   });
 });
+
+describe('Button outcome colour with light text', () => {
+  const run = async (color: string, onClick: () => Promise<unknown>) => {
+    render(<Button style={{ color }} onClick={onClick}>Save</Button>);
+    await act(async () => { fireEvent.click(screen.getByRole('button')); });
+    return screen.getByRole('button');
+  };
+
+  it('asks for the darker colour when the text is light', async () => {
+    const button = await run('#ffffff', async () => void 0);
+    expect(button).toHaveAttribute('data-flash', 'success');
+    expect(button).toHaveAttribute('data-light-text');
+  });
+
+  it('keeps the pale colour when the text is dark', async () => {
+    const button = await run('#222222', async () => void 0);
+    expect(button).toHaveAttribute('data-flash', 'success');
+    expect(button).not.toHaveAttribute('data-light-text');
+  });
+});

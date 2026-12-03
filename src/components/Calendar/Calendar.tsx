@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 import { createComponent } from '../Component';
 import { Tag } from '../Tag';
-import type { CalendarDayCountGetter, CalendarEntryRecord, CalendarWeekDay } from './CalendarModels';
+import type { CalendarDayCountGetter, CalendarEntryRecord, CalendarEntrySummariser, CalendarWeekDay } from './CalendarModels';
 import { CalendarDayCountContext, type CalendarDayCountContextValue } from './CalendarDayCountContext';
 import { CalendarEntrySelectionProvider } from './CalendarEntrySelectionProvider';
 import { CalendarEntryHighlightProvider } from './CalenderEntryHighlightProvider';
 import { createStyles } from '../../theme';
 import { CalendarView } from './CalendarView';
+import { summariseOverlappingEntries } from './summarise-overlapping-entries';
 import { CalendarSwipeViewport } from './CalendarSwipeViewport';
 import { useCalendarEntries, type CalendarEntriesProvider } from './useCalendarEntries';
 import { getVisibleRange, isTouchEnvironment } from './calendarNavigation';
@@ -50,6 +51,11 @@ interface Props {
   getDayCount?: CalendarDayCountGetter;
   /** Called with the day when its count button is pressed. */
   onDayCountSelect?(date: Date): void;
+  /**
+   * Day and week views: entries whose times overlap are passed here and replaced by one entry showing what it returns.
+   * Selecting that entry calls `onSelect` with it, its originals in `groupedEntries`. Give it a stable identity.
+   */
+  onSummariseEntries?: CalendarEntrySummariser;
 }
 
 export const Calendar = createComponent('Calendar', ({
@@ -67,6 +73,7 @@ export const Calendar = createComponent('Calendar', ({
   label,
   getDayCount,
   onDayCountSelect,
+  onSummariseEntries,
 }: Props) => {
   const { css, join } = useStyles();
 
@@ -78,7 +85,11 @@ export const Calendar = createComponent('Calendar', ({
     [onEntries, view, viewingDate.getTime(), isCarousel], // eslint-disable-line react-hooks/exhaustive-deps
   );
 
-  const resolvedEntries = useCalendarEntries(range, onEntries, entries);
+  const sourceEntries = useCalendarEntries(range, onEntries, entries);
+  const resolvedEntries = useMemo(
+    () => (view === 'month' || onSummariseEntries == null ? sourceEntries : summariseOverlappingEntries(sourceEntries, onSummariseEntries)),
+    [view, sourceEntries, onSummariseEntries],
+  );
 
   const renderPanel = useCallback((date: Date): ReactNode => (
     <CalendarView

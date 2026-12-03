@@ -14,7 +14,8 @@ const useStyles = createStyles(({ error }) => ({
       height: 22,
       minHeight: 22,
       padding: '0 6px',
-      borderRadius: 11,
+      // Round in every state: the variant's hover, focus, pressed and read-only rules each set their own radius.
+      borderRadius: '11px !important',
       fontSize: 12,
       fontWeight: 600,
       lineHeight: 1,
@@ -27,9 +28,10 @@ const useStyles = createStyles(({ error }) => ({
   },
   // The theme's error colour, with white on it: readable, and the tooltip carries the same fact in words.
   alert: {
+    // `!important` keeps it in those states too, which would otherwise paint the variant's own colours.
     '&&': {
-      backgroundColor: error.color,
-      color: '#fff',
+      backgroundColor: `${error.color} !important`,
+      color: '#fff !important',
     },
   },
 }));

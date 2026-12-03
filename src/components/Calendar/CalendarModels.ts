@@ -38,6 +38,7 @@ export interface CalendarEntryRecord {
   endDate?: Date;
   isAllDay?: boolean;
   isBusy?: boolean;
+  /** The content of the collapsed entry, as the calendar draws it. `expandedTitle` is the content it expands into. */
   title?: ReactNode;
   /**
    * A one-line summary for the month view, where a chip is a single 19px line (e.g. "09:30 Mrs Smith"). The chip shows
@@ -47,5 +48,26 @@ export interface CalendarEntryRecord {
   monthTitle?: ReactNode;
   description?: ReactNode;
   color?: string;
+  /** `color` and this may each be a CSS colour or gradient. Draws a bar of this colour down the left of the collapsed entry. */
+  accentColor?: string;
   icon?: IconName;
+  /** What hovering expands the entry into, in place of `title`; the entry then expands whether or not `title` is cut off. */
+  expandedTitle?: ReactNode;
+  /** The widest the expanded entry may be, in px, for content wider than the usual 360. */
+  expandedMaxWidth?: number;
+  /** On a summary entry only (see `Calendar`'s `onSummariseEntries`): the entries it stands for. */
+  groupedEntries?: readonly CalendarEntryRecord[];
 }
+
+/** What to show in place of a set of overlapping entries. */
+export interface CalendarEntrySummary {
+  expandedMaxWidth?: number;
+  accentColor?: string;
+  title: ReactNode;
+  /** What the card expands into on hover, e.g. a list of the entries it stands for. */
+  expandedTitle?: ReactNode;
+  color?: string;
+}
+
+/** Writes the one entry shown for overlapping entries; `undefined` leaves them shown separately. */
+export type CalendarEntrySummariser = (entries: readonly CalendarEntryRecord[]) => CalendarEntrySummary | undefined;
