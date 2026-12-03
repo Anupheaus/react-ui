@@ -14,6 +14,7 @@ import { useUIState } from '../../providers';
 import { AnimatingBorder } from '../AnimatingBorder';
 import { ButtonLabel } from './ButtonLabel';
 import { ButtonOutcome } from './ButtonOutcome';
+import { isLightColor } from './isLightColor';
 
 export interface ButtonProps {
   className?: string;
@@ -45,6 +46,9 @@ export interface ButtonProps {
 const FLASH_DURATION_MS = 1_800;
 const SUCCESS_BACKGROUND_COLOR = '#c8f2c4';
 const ERROR_BACKGROUND_COLOR = '#f9caca';
+// Light text is unreadable on the pale colours, so it gets these instead
+const DARK_SUCCESS_BACKGROUND_COLOR = '#2e7d32';
+const DARK_ERROR_BACKGROUND_COLOR = '#c62828';
 
 type ButtonFlashOutcome = 'success' | 'error';
 
@@ -150,6 +154,12 @@ const useStyles = createStyles(({ text, buttons: { default: defaultButton, borde
       },
       '&[data-flash="error"]': {
         backgroundColor: `${ERROR_BACKGROUND_COLOR} !important`,
+      },
+      '&[data-flash="success"][data-light-text]': {
+        backgroundColor: `${DARK_SUCCESS_BACKGROUND_COLOR} !important`,
+      },
+      '&[data-flash="error"][data-light-text]': {
+        backgroundColor: `${DARK_ERROR_BACKGROUND_COLOR} !important`,
       },
 
       '&.left-align': {
@@ -287,11 +297,13 @@ export const Button = createComponent('Button', ({
   const { Ripple, rippleTarget } = useRipple();
   const isBusyRef = useRef(false);
   const hasStateLabels = busyLabel != null || successLabel != null || failedLabel != null;
-  const internalRef = useDOMRef([ref, rippleTarget]);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const internalRef = useDOMRef([ref, rippleTarget, buttonRef]);
   const update = useForceUpdate();
   const flashRef = useRef<ButtonFlashOutcome>(undefined);
   const flashTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hasFlashedRef = useRef(false);
+  const hasLightTextRef = useRef(false);
 
   const clearFlash = () => {
     clearTimeout(flashTimerRef.current);
@@ -318,6 +330,8 @@ export const Button = createComponent('Button', ({
       isBusyRef.current = false;
       flashRef.current = outcome;
       if (outcome != null) {
+        // Read from the element, so it holds whatever set the colour: theme, variant or className
+        hasLightTextRef.current = buttonRef.current != null && isLightColor(getComputedStyle(buttonRef.current).color);
         hasFlashedRef.current = true;
         flashTimerRef.current = setTimeout(() => {
           clearFlash();
@@ -356,6 +370,7 @@ export const Button = createComponent('Button', ({
       aria-disabled={isLoading || isBusyRef.current ? true : undefined}
       aria-busy={isBusyRef.current ? true : undefined}
       data-flash={flashRef.current}
+      data-light-text={flashRef.current != null && hasLightTextRef.current ? true : undefined}
     >
       <Ripple stayWithinContainer containerClassName={css.rippleContainer} className={join(css.ripple, `variant-${variant}`)} isDisabled={isReadOnly || isLoading} />
       <NoSkeletons>
