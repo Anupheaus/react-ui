@@ -16,6 +16,32 @@ const ANIMATION_MS = 160;
 const COLLAPSED_CLIP = 'inset(var(--clip-top, 0px) var(--clip-right, 0px) var(--clip-bottom, 0px) var(--clip-left, 0px) round 8px)';
 const EXPANDED_CLIP = 'inset(-16px -16px -16px -16px round 8px)';
 
+/** The overlay is shown once its content has stopped changing for this long... */
+const SETTLE_MS = 100;
+/** ...or after this long, for content that never stops. */
+const MAX_SETTLE_MS = 400;
+
+/**
+ * The overlay draws its own copy of the entry's content, which may load its data again and so be briefly incomplete.
+ * Showing it only once it has stopped changing keeps that from flashing over the entry.
+ */
+function useSettledContent(onSettled: () => void) {
+  const [isSettled, setIsSettled] = useState(false);
+  const [element, setElement] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (element == null) return;
+    let quietTimer: ReturnType<typeof setTimeout>;
+    const settle = () => { setIsSettled(true); onSettled(); };
+    const waitForQuiet = () => { clearTimeout(quietTimer); quietTimer = setTimeout(settle, SETTLE_MS); };
+    const observer = new MutationObserver(waitForQuiet);
+    observer.observe(element, { childList: true, subtree: true, characterData: true });
+    const maxTimer = setTimeout(settle, MAX_SETTLE_MS);
+    waitForQuiet();
+    return () => { observer.disconnect(); clearTimeout(quietTimer); clearTimeout(maxTimer); };
+  }, [element, onSettled]);
+  return { isSettled, settleTarget: setElement };
+}
+
 const useStyles = createStyles(({ surface: { shadows } }) => ({
   overlayPaper: {
     ...shadows.light,
@@ -28,6 +54,8 @@ const useStyles = createStyles(({ surface: { shadows } }) => ({
     maxHeight: '90vh',
     overflow: 'auto',
     pointerEvents: 'auto',
+  },
+  expanding: {
     animation: `calendar-entry-expand ${ANIMATION_MS}ms ease-out`,
     '@keyframes calendar-entry-expand': { from: { clipPath: COLLAPSED_CLIP }, to: { clipPath: EXPANDED_CLIP } },
     '@keyframes calendar-entry-contract': { from: { clipPath: EXPANDED_CLIP }, to: { clipPath: COLLAPSED_CLIP } },
@@ -50,6 +78,8 @@ interface OverlayProps {
   isContracting: boolean;
   onMouseEnter(): void;
   onMouseLeave(): void;
+  /** The content is complete and the overlay is now showing. */
+  onShown(): void;
   /** When provided the overlay is tappable/clickable and invokes this on click (used to "select" the entry). */
   onSelect?(event: { defaultPrevented: boolean }): void;
 }
@@ -70,11 +100,12 @@ function clipToAnchor(paper: HTMLElement, anchor: HTMLElement) {
 }
 
 const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay', ({
-  anchor, minWidth, minHeight, color, content, isContracting, onMouseEnter, onMouseLeave, onSelect,
+  anchor, minWidth, minHeight, color, content, isContracting, onMouseEnter, onMouseLeave, onShown, onSelect,
 }: OverlayProps) => {
   const { css, join, useInlineStyle } = useStyles();
   const actionRef = useRef<PopoverActions>(null);
   const { width: contentWidth, height: contentHeight, target: contentTarget } = useOnResize();
+  const { isSettled, settleTarget } = useSettledContent(onShown);
   const paperRef = useRef<HTMLElement | null>(null);
   const clip = useBound(() => { if (paperRef.current != null) clipToAnchor(paperRef.current, anchor); });
   // The popover positions the paper straight after this is called, and before anything is drawn.
@@ -93,11 +124,11 @@ const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay',
   }, [contentWidth, contentHeight, isContracting, clip]);
 
   const paperStyle = useInlineStyle(() => ({
-    minWidth, minHeight, backgroundColor: color,
-  }), [minWidth, minHeight, color]);
+    minWidth, minHeight, backgroundColor: color, visibility: isSettled ? 'visible' as const : 'hidden' as const,
+  }), [minWidth, minHeight, color, isSettled]);
   const transitionProps = useMemo(() => ({ onEntering: handleEntering }), [handleEntering]);
   const paperProps: PaperProps = {
-    className: join(css.overlayPaper, isContracting && css.contracting, onSelect != null && css.selectable),
+    className: join(css.overlayPaper, isSettled && css.expanding, isContracting && css.contracting, onSelect != null && css.selectable),
     style: paperStyle,
     onMouseEnter,
     onMouseLeave,
@@ -125,7 +156,7 @@ const CalendarEntryExpandOverlay = createComponent('CalendarEntryExpandOverlay',
       slotProps={slotProps}
       PaperProps={paperProps}
     >
-      <div ref={contentTarget}>{content}</div>
+      <div ref={contentTarget}><div ref={settleTarget}>{content}</div></div>
     </Popover>
   );
 });
@@ -164,6 +195,9 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
   const [isContracting, setIsContracting] = useState(false);
   const [isTruncated, setIsTruncated] = useState(false);
   const { width, height, target: sizeTarget } = useOnResize();
+  const [isShown, setIsShown] = useState(false);
+  const onShown = useBound(() => setIsShown(true));
+  useEffect(() => { if (!isHovered) setIsShown(false); }, [isHovered]);
 
   const target = useBound((element: HTMLElement | null) => {
     elementRef.current = element;
@@ -211,7 +245,7 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
   const isExpandable = isTruncated || isSummary;
 
   // The entry fades out under its overlay, which would otherwise show both their shadows, and back in as it contracts.
-  const isEntryHidden = isExpandable && isHovered && !isContracting;
+  const isEntryHidden = isExpandable && isHovered && isShown && !isContracting;
   useLayoutEffect(() => {
     const el = elementRef.current;
     if (el == null || !isEntryHidden) return;
@@ -233,6 +267,7 @@ export function useCalendarEntryExpand({ content, color, onSelect, isSummary = f
         isContracting={isContracting}
         onMouseEnter={open}
         onMouseLeave={close}
+        onShown={onShown}
         onSelect={onSelect != null ? onOverlaySelect : undefined}
       />
     )
