@@ -33,7 +33,16 @@ export interface TableColumn<T extends Record = Record> extends TableColumnCommo
   renderValue?(props: TableRenderValueProps<T>): ReactNode;
 }
 
+/**
+ * A record that heads a group: `label` is shown across the table, with `subItems` as rows below it. The response's
+ * `total` and the pagination count top-level records, so a group counts as one.
+ */
+export interface TableGroupRecord<T extends Record = Record> extends Record {
+  label: ReactNode;
+  subItems: T[];
+}
+
 type ChangeItemsToRecords<Func extends (response: UseDataResponse<never>) => void> = Func extends (response: UseDataResponse<ReactListItem<infer T>>) => void
-  ? (response: Omit<UseDataResponse<T>, 'items'> & { records: T[]; }) => void : never;
+  ? (response: Omit<UseDataResponse<T>, 'items'> & { records: (T | TableGroupRecord<Extract<T, Record>>)[]; }) => void : never;
 
 export type TableOnRequest<T extends Record = Record> = (request: Parameters<ListOnRequest<T>>[0], response: ChangeItemsToRecords<Parameters<ListOnRequest<T>>[1]>) => Promise<void>;

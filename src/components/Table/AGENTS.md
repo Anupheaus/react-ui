@@ -212,3 +212,9 @@ Pure layout and data helpers are covered under `src/components/Table/*.tests.ts`
 ---
 
 [← Back to Components](../AGENTS.md)
+
+---
+
+## Grouping
+
+A record with a `subItems` array (`TableGroupRecord`: `{ id, label, subItems }`) is drawn by **TableGroup.tsx**: `label` as a heading across the table, then a row per sub-item with the table's columns. Groups and plain records may be mixed. One level only. `total` and pagination count top-level records, so the footer counts groups (pass a matching `unitName`), and all of a group's rows are drawn together. Row selection (`onSelectionChange`) is not supported on grouped rows.
