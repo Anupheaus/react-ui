@@ -83,6 +83,7 @@ function convertValueGoingOut(value: number | string | undefined, type: Props['t
 export const Number = createComponent('Number', ({
   startAdornments: providedStartAdornments,
   endAdornments: providedEndAdornments,
+  useFloatingEndAdornments = true,
   value: providedValue,
   min,
   max,
@@ -178,7 +179,7 @@ export const Number = createComponent('Number', ({
       inputClassName={join(css.number, `${type}-mode`, type !== 'count' && 'reduced-padding')}
       type={isBlurred ? 'text' : 'number'}
       endAdornments={endAdornments}
-      useFloatingEndAdornments
+      useFloatingEndAdornments={useFloatingEndAdornments}
       startAdornments={startAdornments}
       useFloatingStartAdornments
       error={error}

@@ -54,6 +54,7 @@ Use `useConfirmationDialog` for yes/no confirmations:
 ```tsx
 const { openConfirmationDialog } = useConfirmationDialog();
 const confirmed = await openConfirmationDialog('Delete item?', 'This cannot be undone.');
+// A third argument styles it and words the buttons: { type: 'warning' | 'error', yesLabel, noLabel, defaultButton: 'yes' | 'no' }
 if (confirmed) {
   // user clicked Yes
 }

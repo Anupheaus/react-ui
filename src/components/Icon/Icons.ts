@@ -7,7 +7,7 @@ import {
   FiSliders, FiMail, FiPhone, FiTrash2, FiAlertTriangle,
   FiChevronLeft, FiFilter
 } from 'react-icons/fi/index.js';
-import { MdBusinessCenter, MdOutlineCopyAll, MdOutlineSick } from 'react-icons/md/index.js';
+import { MdBusinessCenter, MdDangerous, MdOutlineCopyAll, MdOutlineSick } from 'react-icons/md/index.js';
 import type { IconType } from '../../theme';
 
 export interface IconDefinitions {
@@ -27,6 +27,7 @@ export const LocalIconDefinitions = {
   'no-image': FiImage,
   'button-apply': FiCheck,
   'error': FiAlertCircle,
+  'error-dialog': MdDangerous,
   'help': FiHelpCircle,
   'number-increase': FiPlus,
   'number-decrease': FiMinus,
