@@ -48,6 +48,7 @@ export const WindowResizer = createComponent('WindowResizer', ({
   const { css, join } = useStyles();
   const startPositionRef = useRef<{ top: number; left: number; width: number; height: number; }>({ top: 0, left: 0, width: 0, height: 0 });
   const boundsRef = useRef<{ maxWidth?: number; maxHeight?: number; }>({});
+  const minSizeRef = useRef({ minWidth: 0, minHeight: 0 });
   const withinBounds = (leftOrTop: number, widthOrHeight: number, diff: number, target: 'top' | 'left' | 'width' | 'height', bothDimensions = false, updateDiff?: (newDiff: number) => void) => {
     const { maxWidth, maxHeight } = boundsRef.current;
     const value = target === 'top' || target === 'left' ? leftOrTop + diff : widthOrHeight + ((bothDimensions ? -1 : 1) * diff);
@@ -74,10 +75,17 @@ export const WindowResizer = createComponent('WindowResizer', ({
     let newLeft = convertToNumber(element.style.left);
     let newWidth = convertToNumber(element.style.width);
     let newHeight = convertToNumber(element.style.height);
+    // CSS holds the window at its minimum size, so the drag must stop there too: otherwise the top and left handles
+    // carry on changing the position, which slides the window along (and out of its host).
+    const { minWidth, minHeight } = minSizeRef.current;
+    if (modifyTop && diffY != null) diffY = Math.min(diffY, Math.max(height - minHeight, 0));
+    if (modifyLeft && diffX != null) diffX = Math.min(diffX, Math.max(width - minWidth, 0));
     if (modifyTop && diffY != null) newTop = withinBounds(top, height, diffY, 'top', modifyHeight, newDiffY => { diffY = newDiffY; });
     if (modifyLeft && diffX != null) newLeft = withinBounds(left, width, diffX, 'left', modifyWidth, newDiffX => { diffX = newDiffX; });
     if (modifyHeight && diffY != null) newHeight = withinBounds(newTop ?? top, height, diffY, 'height', modifyTop);
     if (modifyWidth && diffX != null) newWidth = withinBounds(newLeft ?? left, width, diffX, 'width', modifyLeft);
+    if (modifyHeight && newHeight != null) newHeight = Math.max(newHeight, minHeight);
+    if (modifyWidth && newWidth != null) newWidth = Math.max(newWidth, minWidth);
     if (newTop != null) element.style.top = `${newTop}px`;
     if (newLeft != null) element.style.left = `${newLeft}px`;
     if (newWidth != null) element.style.width = `${newWidth}px`;
@@ -89,6 +97,7 @@ export const WindowResizer = createComponent('WindowResizer', ({
     if (parentElement != null) boundsRef.current = { maxWidth: parentElement.clientWidth, maxHeight: parentElement.clientHeight };
     const computedStyle = window.getComputedStyle(windowElementRef.current);
     startPositionRef.current = { top: to.number(computedStyle.top, 0), left: to.number(computedStyle.left, 0), width: to.number(computedStyle.width, 0), height: to.number(computedStyle.height, 0) };
+    minSizeRef.current = { minWidth: to.number(computedStyle.minWidth, 0), minHeight: to.number(computedStyle.minHeight, 0) };
     onResizingStart();
   });
   const onDraggingTop = useBound(({ diffY }: UseDragEvent) => modifySize({ top: true, height: true, diffY }));

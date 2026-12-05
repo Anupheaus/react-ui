@@ -149,6 +149,21 @@ describe('WindowResizer', () => {
     expect(readBox(windowElement)).toEqual({ ...START_BOX, top: 0, height: START_BOX.height + START_BOX.top });
   });
 
+  it.each<[string, PointerPosition, WindowBox]>([
+    ['top', { x: 0, y: 500 }, { top: 150, left: 100, width: 200, height: 100 }],
+    ['left', { x: 500, y: 0 }, { top: 100, left: 180, width: 120, height: 150 }],
+    ['top-left', { x: 500, y: 500 }, { top: 150, left: 180, width: 120, height: 100 }],
+    ['right', { x: -500, y: 0 }, { top: 100, left: 100, width: 120, height: 150 }],
+    ['bottom', { x: 0, y: -500 }, { top: 100, left: 100, width: 200, height: 100 }],
+  ])('stops the %s handle at the minimum size without moving the window', (handleName, offset, expectedBox) => {
+    const { windowElement } = renderResizer();
+    Object.assign(windowElement.style, { minWidth: '120px', minHeight: '100px' });
+
+    dragHandle(handleName, offset);
+
+    expect(readBox(windowElement)).toEqual(expectedBox);
+  });
+
   it('does not resize or report a start when there is no window element', () => {
     const onResizingStart = vi.fn();
     const onResizingEnd = vi.fn();
